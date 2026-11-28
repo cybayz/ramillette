@@ -305,46 +305,7 @@ export default function CheckoutPage() {
     setArea(config.defaultCity);
   };
 
-  if (!mounted || isCheckingAuth) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center py-16 bg-[#ffffff] gap-3">
-        <Loader2 className="w-8 h-8 text-[#b6713e] animate-spin" />
-        <p className="text-xs font-semibold text-neutral-600">
-          {isAr ? "جاري التحقق من الحساب..." : "Verifying your account..."}
-        </p>
-      </div>
-    );
-  }
-
-  if (isOrderCompleted) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center py-16 bg-[#ffffff] gap-3">
-        <Loader2 className="w-8 h-8 text-[#b6713e] animate-spin" />
-        <p className="text-xs font-semibold text-neutral-700">
-          {isAr ? "تم تسجيل طلبك بنجاح! جاري تحويلك إلى صفحة التأكيد..." : "Order placed successfully! Redirecting to confirmation..."}
-        </p>
-      </div>
-    );
-  }
-
-  if (items.length === 0 && !isSubmitting && !isOrderCompleted) {
-    return (
-      <div className="min-h-[70vh] flex items-center justify-center py-16 bg-[#ffffff]">
-        <div className="text-center max-w-md px-4">
-          <h1 className="text-2xl font-bold text-[#1c1c1c] mb-2">
-            Your Cart is Empty
-          </h1>
-          <p className="text-xs text-neutral-500 mb-6">
-            Please add perfumes to your bag before proceeding to checkout.
-          </p>
-          <Link href={isAr ? "/ar/shop" : "/shop"} className="btn-primary h-10 px-6 text-xs">
-            {isAr ? "تسوق العطور" : "Shop Perfumes"}
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
+  // --- Derived totals (computed before hooks that depend on them) ---
   const subtotal = getSubtotal();
   const discount = getDiscountTotal();
   const shipping = orderType === "PICKUP" ? 0.0 : (subtotal >= config.freeShippingThreshold ? 0.0 : config.standardShippingFee);
@@ -388,6 +349,47 @@ export default function CheckoutPage() {
       });
     }
   }, [mounted, items, finalTotal, config.currency]);
+
+  // --- Early returns (after all hooks) ---
+  if (!mounted || isCheckingAuth) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center py-16 bg-[#ffffff] gap-3">
+        <Loader2 className="w-8 h-8 text-[#b6713e] animate-spin" />
+        <p className="text-xs font-semibold text-neutral-600">
+          {isAr ? "جاري التحقق من الحساب..." : "Verifying your account..."}
+        </p>
+      </div>
+    );
+  }
+
+  if (isOrderCompleted) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center py-16 bg-[#ffffff] gap-3">
+        <Loader2 className="w-8 h-8 text-[#b6713e] animate-spin" />
+        <p className="text-xs font-semibold text-neutral-700">
+          {isAr ? "تم تسجيل طلبك بنجاح! جاري تحويلك إلى صفحة التأكيد..." : "Order placed successfully! Redirecting to confirmation..."}
+        </p>
+      </div>
+    );
+  }
+
+  if (items.length === 0 && !isSubmitting && !isOrderCompleted) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center py-16 bg-[#ffffff]">
+        <div className="text-center max-w-md px-4">
+          <h1 className="text-2xl font-bold text-[#1c1c1c] mb-2">
+            Your Cart is Empty
+          </h1>
+          <p className="text-xs text-neutral-500 mb-6">
+            Please add perfumes to your bag before proceeding to checkout.
+          </p>
+          <Link href={isAr ? "/ar/shop" : "/shop"} className="btn-primary h-10 px-6 text-xs">
+            {isAr ? "تسوق العطور" : "Shop Perfumes"}
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handlePaymentMethodChange = (methodId: string) => {
     setPaymentMethod(methodId);
