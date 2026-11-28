@@ -125,6 +125,7 @@ export default function CheckoutPage() {
   const [isOrderCompleted, setIsOrderCompleted] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const hasTrackedInitiateCheckout = React.useRef(false);
 
   const clearFieldError = (key: string) => {
     setFieldErrors((prev) => {
@@ -372,7 +373,6 @@ export default function CheckoutPage() {
   const finalTotal = Math.max(0, subtotal - discount - appliedLoyaltyDiscount + shipping + giftWrapAmount + taxAmount);
 
   // Meta Pixel InitiateCheckout tracking
-  const hasTrackedInitiateCheckout = React.useRef(false);
   useEffect(() => {
     if (mounted && items.length > 0 && !hasTrackedInitiateCheckout.current) {
       hasTrackedInitiateCheckout.current = true;
