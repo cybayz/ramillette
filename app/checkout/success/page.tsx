@@ -24,6 +24,7 @@ import { generateQrDataUrl } from "@/lib/services/qr";
 import { ClearCartOnSuccess } from "@/components/checkout/ClearCartOnSuccess";
 import { CelebrationPromptModal } from "@/components/checkout/CelebrationPromptModal";
 import { checkPayLaterPaymentStatus } from "@/lib/services/paylater";
+import { TrackPurchaseOnSuccess } from "@/components/analytics/TrackPurchaseOnSuccess";
 
 interface PageProps {
   searchParams: Promise<{ orderNumber?: string }>;
@@ -138,6 +139,23 @@ export default async function OrderSuccessPage({ searchParams, isAr = false }: P
   return (
     <div className="bg-[#fbf9f5] min-h-screen py-12">
       <ClearCartOnSuccess />
+      <TrackPurchaseOnSuccess
+        order={{
+          orderNumber: order.orderNumber,
+          totalAmount: Number(order.total),
+          currency: order.currency || "QAR",
+          customerEmail: order.customerEmail,
+          customerPhone: order.customerPhone,
+          customerName: order.customerName,
+          items: order.items.map((i) => ({
+            id: i.id,
+            productId: i.productId,
+            name: i.productName,
+            price: Number(i.unitPrice),
+            quantity: i.quantity,
+          })),
+        }}
+      />
       <CelebrationPromptModal
         initialBirthday={celebrationUser?.birthday ? celebrationUser.birthday.toISOString().split("T")[0] : null}
         initialAnniversary={celebrationUser?.anniversary ? celebrationUser.anniversary.toISOString().split("T")[0] : null}

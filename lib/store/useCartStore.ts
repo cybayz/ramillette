@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { trackAddToCart } from "@/lib/analytics/meta-pixel";
 
 export interface CartItem {
   id: string; // unique composite key: `${productId}_${variantId || 'default'}`
@@ -91,6 +92,23 @@ export const useCartStore = create<CartStore>()(
             : currentCountry === "AE"
             ? newItem.price / 1.01
             : newItem.price);
+
+        // Fire Meta Pixel AddToCart event
+        if (typeof window !== "undefined") {
+          try {
+            const currency =
+              currentCountry === "AE" ? "AED" : currentCountry === "BH" ? "BHD" : "QAR";
+            trackAddToCart({
+              id: newItem.productId,
+              name: newItem.name,
+              price: newItem.price,
+              quantity: newItem.quantity,
+              currency,
+            });
+          } catch {
+            // Silently ignore tracking errors
+          }
+        }
 
         if (index > -1) {
           const updated = [...existingItems];

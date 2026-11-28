@@ -3,6 +3,7 @@ import prisma from "@/lib/db/prisma";
 import { getPayLaterConfig, verifyPayLaterWebhookSignature } from "@/lib/services/paylater";
 import { getEmailProvider } from "@/lib/services/email";
 import { CountryCode, getCountryConfig } from "@/lib/country/config";
+import { sendMetaCapiEvent } from "@/lib/analytics/meta-capi";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,32 @@ export async function POST(req: NextRequest) {
       });
 
       console.log(`[PayLater Webhook] Order #${order.orderNumber} successfully marked PAID via PayLater (Ref: ${paylaterRef || "N/A"})`);
+
+      // Dispatch Meta Conversions API Purchase event
+      sendMetaCapiEvent({
+        eventName: "Purchase",
+        eventId: order.orderNumber,
+        userData: {
+          email: order.customerEmail,
+          phone: order.customerPhone,
+          firstName: order.customerName,
+        },
+        customData: {
+          value: Number(order.total),
+          currency: order.currency || "QAR",
+          order_id: order.orderNumber,
+          content_type: "product",
+          content_ids: order.items.map((i) => i.productId || i.id),
+          contents: order.items.map((i) => ({
+            id: i.productId || i.id,
+            quantity: i.quantity,
+            item_price: Number(i.unitPrice),
+          })),
+          num_items: order.items.reduce((sum, i) => sum + i.quantity, 0),
+        },
+      }).catch((capiErr) => {
+        console.warn("[PayLater Webhook] Meta CAPI non-blocking error:", capiErr);
+      });
 
       // Dispatch order confirmation email if customer has email
       if (order.customerEmail) {

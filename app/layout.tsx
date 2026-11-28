@@ -4,6 +4,7 @@ import "./globals.css";
 import { RouteProgressBar } from "@/components/layout/RouteProgressBar";
 import { ScrollToTopOnNavigation } from "@/components/layout/ScrollToTopOnNavigation";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -79,6 +80,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-white text-[#1c1c1c] overflow-x-hidden"
       >
+        {/* Meta Pixel & Conversion Tracking */}
+        <MetaPixel />
+
         {/* Luxury Top Navigation Progress Bar */}
         <RouteProgressBar />
 

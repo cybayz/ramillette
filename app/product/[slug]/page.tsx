@@ -7,6 +7,7 @@ import { ProductPurchaseForm } from "@/components/product/ProductPurchaseForm";
 import { ProductReviews } from "@/components/product/ProductReviews";
 import { RelatedProductsCarousel } from "@/components/product/RelatedProductsCarousel";
 import { ValueProps } from "@/components/home/ValueProps";
+import { TrackViewContent } from "@/components/analytics/TrackViewContent";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -183,6 +184,16 @@ export async function ProductDetailPageContent({
 
   return (
     <div className="bg-[#ffffff] min-h-screen pt-6 sm:pt-8">
+      {/* Meta Pixel ViewContent Tracker */}
+      <TrackViewContent
+        product={{
+          id: product.id,
+          name: product.name,
+          basePrice: Number(product.basePrice),
+          category: product.category?.name,
+        }}
+      />
+
       <div className="ramillette-container max-w-[1320px] mx-auto">
         {/* Luxury Breadcrumb Badge (Matching Reference Screenshot) */}
         <div className="mb-6">

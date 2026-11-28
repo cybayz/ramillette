@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/utils";
 import { CheckoutCoupons } from "@/components/checkout/CheckoutCoupons";
 import { CheckoutLoyaltyRewards } from "@/components/checkout/CheckoutLoyaltyRewards";
 import { PayLaterLogo } from "@/components/cart/PayLaterCartButton";
+import { trackInitiateCheckout, trackAddPaymentInfo } from "@/lib/analytics/meta-pixel";
 import {
   ShieldCheck,
   Truck,
@@ -370,6 +371,38 @@ export default function CheckoutPage() {
   const taxAmount = Number(((taxableAmount * taxRate) / 100).toFixed(config.currencyDecimals || 2));
   const finalTotal = Math.max(0, subtotal - discount - appliedLoyaltyDiscount + shipping + giftWrapAmount + taxAmount);
 
+  // Meta Pixel InitiateCheckout tracking
+  const hasTrackedInitiateCheckout = React.useRef(false);
+  useEffect(() => {
+    if (mounted && items.length > 0 && !hasTrackedInitiateCheckout.current) {
+      hasTrackedInitiateCheckout.current = true;
+      trackInitiateCheckout({
+        items: items.map((i) => ({
+          productId: i.productId,
+          name: i.name,
+          price: i.price,
+          quantity: i.quantity,
+        })),
+        total: finalTotal,
+        currency: config.currency,
+      });
+    }
+  }, [mounted, items, finalTotal, config.currency]);
+
+  const handlePaymentMethodChange = (methodId: string) => {
+    setPaymentMethod(methodId);
+    trackAddPaymentInfo({
+      paymentMethod: methodId,
+      total: finalTotal,
+      currency: config.currency,
+      items: items.map((i) => ({
+        productId: i.productId,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
@@ -490,6 +523,18 @@ export default function CheckoutPage() {
 
     setFieldErrors({});
     setIsSubmitting(true);
+
+    // Meta Pixel AddPaymentInfo event on submission
+    trackAddPaymentInfo({
+      paymentMethod,
+      total: finalTotal,
+      currency: config.currency,
+      items: items.map((i) => ({
+        productId: i.productId,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+    });
 
     try {
       const payload = {
@@ -1463,7 +1508,7 @@ export default function CheckoutPage() {
                           name="payment"
                           value={methodId}
                           checked={isSelected}
-                          onChange={() => setPaymentMethod(methodId)}
+                          onChange={() => handlePaymentMethodChange(methodId)}
                           className={`mt-0.5 ${methodId === "PAYLATER" ? "text-[#0066cc] focus:ring-[#0066cc]" : "text-[#b6713e] focus:ring-[#b6713e]"}`}
                         />
                         <div className="flex-1">
