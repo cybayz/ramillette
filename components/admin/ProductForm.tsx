@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import {
   Check,
   Trash2,
   Plus,
+  Upload,
   Globe,
   Eye,
   Sparkles,
@@ -157,6 +158,9 @@ export function ProductForm({
       : [{ url: "/images/products/royal-oud.webp", alt: "", sortOrder: 0 }]
   );
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Variants
   const [variants, setVariants] = useState<VariantItem[]>(
@@ -241,6 +245,56 @@ export function ProductForm({
 
   const handleRemoveImage = (index: number) => {
     setImages(images.filter((_, i) => i !== index));
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadError("");
+    setUploadingImage(true);
+
+    try {
+      const formData = new FormData();
+      Array.from(files).forEach((file) => {
+        formData.append("files", file);
+      });
+
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setUploadError(data.error || "Failed to upload image");
+        return;
+      }
+
+      const urls: string[] = Array.isArray(data.urls)
+        ? data.urls
+        : data.url
+        ? [data.url]
+        : [];
+
+      if (urls.length > 0) {
+        setImages((prev) => [
+          ...prev,
+          ...urls.map((url, idx) => ({
+            url,
+            alt: name || "Perfume bottle",
+            sortOrder: prev.length + idx,
+          })),
+        ]);
+      }
+    } catch {
+      setUploadError("Network error while uploading image");
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
   };
 
   // Variant actions
@@ -825,23 +879,65 @@ export function ProductForm({
           ))}
         </div>
 
-        {/* Add New Image Input */}
-        <div className="flex items-center gap-2 pt-2">
-          <input
-            type="text"
-            placeholder="Paste image URL (e.g. /images/products/royal-oud.webp or https://...)"
-            value={newImageUrl}
-            onChange={(e) => setNewImageUrl(e.target.value)}
-            className="flex-1 text-xs px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e]"
-          />
-          <button
-            type="button"
-            onClick={handleAddImage}
-            className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1 shrink-0"
-          >
-            <Plus size={13} />
-            <span>Add Image</span>
-          </button>
+        {/* Add New Image Input & File Upload */}
+        <div className="space-y-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              placeholder="Paste image URL (e.g. /images/products/royal-oud.webp or https://...)"
+              value={newImageUrl}
+              onChange={(e) => setNewImageUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddImage();
+                }
+              }}
+              className="flex-1 text-xs px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e]"
+            />
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleAddImage}
+                className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1 shrink-0"
+              >
+                <Plus size={13} />
+                <span>Add Image</span>
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="h-8 px-3 text-xs font-bold flex items-center gap-1.5 shrink-0 rounded bg-[#1c1c1c] text-white hover:bg-[#333] disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {uploadingImage ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <Upload size={13} />
+                )}
+                <span>{uploadingImage ? "Uploading..." : "Upload File"}</span>
+              </button>
+            </div>
+          </div>
+
+          {uploadError && (
+            <p className="text-xs text-red-600 flex items-center gap-1">
+              <AlertTriangle size={12} />
+              <span>{uploadError}</span>
+            </p>
+          )}
+          <p className="text-[11px] text-neutral-400">
+            Paste an image URL or upload JPG, PNG, WebP, GIF, or AVIF files (max 10 MB each). Remember to save the product after adding images.
+          </p>
         </div>
       </div>
 
