@@ -5,6 +5,8 @@ export interface SnapCapiUserData {
   userAgent?: string | null;
   email?: string | null;
   phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
   scClickId?: string | null;
   scCookie1?: string | null;
 }
@@ -16,6 +18,7 @@ export interface SnapCapiCustomData {
   content_ids?: string[];
   content_category?: string[];
   number_items?: string[];
+  transaction_id?: string;
   [key: string]: unknown;
 }
 
@@ -88,6 +91,16 @@ export async function sendSnapCapiEvent({
     normalizedUserData.ph = [hashedPhone];
   }
 
+  const hashedFirstName = hashSha256(userData.firstName);
+  if (hashedFirstName) {
+    normalizedUserData.fn = [hashedFirstName];
+  }
+
+  const hashedLastName = hashSha256(userData.lastName);
+  if (hashedLastName) {
+    normalizedUserData.ln = [hashedLastName];
+  }
+
   if (userData.userAgent) {
     normalizedUserData.user_agent = userData.userAgent;
   }
@@ -132,6 +145,10 @@ export async function sendSnapCapiEvent({
 
   if (customData.number_items && Array.isArray(customData.number_items)) {
     normalizedCustomData.number_items = customData.number_items.map(String);
+  }
+
+  if (customData.transaction_id) {
+    normalizedCustomData.transaction_id = String(customData.transaction_id);
   }
 
   // 3. Construct root payload

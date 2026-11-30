@@ -51,11 +51,37 @@ function getSnapClickId(): string | null {
   return getCookie("sc_click_id") || getCookie("ScCid") || getCookie("sccid");
 }
 
+function getCachedCustomerUserData(): {
+  email?: string;
+  phone?: string;
+  firstName?: string;
+  lastName?: string;
+} {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem("ramillette_auth_storage");
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const user = parsed?.state?.user;
+    if (!user) return {};
+    return {
+      email: user.email || undefined,
+      phone: user.phone || undefined,
+      firstName: user.firstName || undefined,
+      lastName: user.lastName || undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export interface TrackSnapEventOptions {
   eventId?: string;
   userData?: {
     email?: string;
     phone?: string;
+    firstName?: string;
+    lastName?: string;
   };
   skipCapi?: boolean;
 }
@@ -83,6 +109,12 @@ export function trackSnapEvent(
 ): string {
   const eventId = options.eventId || generateSnapEventId(eventName.toLowerCase());
 
+  const cachedUser = getCachedCustomerUserData();
+  const mergedUserData = {
+    ...cachedUser,
+    ...options.userData,
+  };
+
   // 1. Client-Side Snap Pixel
   if (typeof window !== "undefined" && typeof window.snaptr === "function") {
     try {
@@ -90,8 +122,10 @@ export function trackSnapEvent(
       window.snaptr("track", eventName, {
         ...customData,
         client_dedup_id: eventId,
-        ...(options.userData?.email ? { user_email: options.userData.email } : {}),
-        ...(options.userData?.phone ? { user_phone_number: options.userData.phone } : {}),
+        ...(mergedUserData.email ? { user_email: mergedUserData.email } : {}),
+        ...(mergedUserData.phone ? { user_phone_number: mergedUserData.phone } : {}),
+        ...(mergedUserData.firstName ? { user_first_name: mergedUserData.firstName } : {}),
+        ...(mergedUserData.lastName ? { user_last_name: mergedUserData.lastName } : {}),
       });
     } catch (err) {
       console.warn(`[Snap Pixel] Failed to track ${eventName}:`, err);
@@ -114,8 +148,10 @@ export function trackSnapEvent(
           eventSourceUrl: window.location.href,
           customData,
           userData: {
-            email: options.userData?.email,
-            phone: options.userData?.phone,
+            email: mergedUserData.email,
+            phone: mergedUserData.phone,
+            firstName: mergedUserData.firstName,
+            lastName: mergedUserData.lastName,
             scCookie1,
             scClickId,
           },
@@ -140,39 +176,7 @@ export function trackSnapEvent(
  */
 export function trackSnapPageView(url?: string): string {
   const eventId = generateSnapEventId("pv");
-
-  if (typeof window !== "undefined" && typeof window.snaptr === "function") {
-    try {
-      window.snaptr("track", "PAGE_VIEW", {
-        client_dedup_id: eventId,
-      });
-    } catch (err) {
-      console.warn("[Snap Pixel] PageView tracking failed:", err);
-    }
-  }
-
-  if (typeof window !== "undefined") {
-    const scCookie1 = getCookie("_scid");
-    const scClickId = getSnapClickId();
-
-    fetch("/api/analytics/snap-capi", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
-        eventName: "PAGE_VIEW",
-        eventId,
-        eventSourceUrl: url || window.location.href,
-        customData: {},
-        userData: {
-          scCookie1,
-          scClickId,
-        },
-      }),
-    }).catch(() => {});
-  }
-
-  return eventId;
+  return trackSnapEvent("PAGE_VIEW", {}, { eventId });
 }
 
 /**
@@ -249,12 +253,23 @@ export function trackSnapPurchase(order: {
   }>;
   customerEmail?: string;
   customerPhone?: string;
+  customerName?: string;
 }): string {
   const formattedPrice =
     Number(order.totalAmount) > 0 ? Number(order.totalAmount).toFixed(2) : "0.00";
   const currency = order.currency || "QAR";
   const contentIds = order.items.map((i) => i.productId || i.id || "").filter(Boolean);
   const numberItems = order.items.map((i) => String(i.quantity || 1));
+
+  let firstName: string | undefined;
+  let lastName: string | undefined;
+  if (order.customerName) {
+    const parts = order.customerName.trim().split(/\s+/);
+    firstName = parts[0];
+    if (parts.length > 1) {
+      lastName = parts.slice(1).join(" ");
+    }
+  }
 
   return trackSnapEvent(
     "PURCHASE",
@@ -276,6 +291,8 @@ export function trackSnapPurchase(order: {
       userData: {
         email: order.customerEmail,
         phone: order.customerPhone,
+        firstName,
+        lastName,
       },
     }
   );

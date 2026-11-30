@@ -63,6 +63,7 @@ export function TrackPurchaseOnSuccess({ order }: TrackPurchaseProps) {
       currency: order.currency || "QAR",
       customerEmail: order.customerEmail || undefined,
       customerPhone: order.customerPhone || undefined,
+      customerName: order.customerName || undefined,
       items: order.items.map((i) => ({
         id: i.id,
         productId: i.productId || i.id || "",
