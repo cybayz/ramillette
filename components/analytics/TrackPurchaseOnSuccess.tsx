@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackPurchase } from "@/lib/analytics/meta-pixel";
+import { trackSnapPurchase } from "@/lib/analytics/snap-pixel";
 
 export interface TrackPurchaseProps {
   order: {
@@ -47,6 +48,21 @@ export function TrackPurchaseOnSuccess({ order }: TrackPurchaseProps) {
       customerEmail: order.customerEmail || undefined,
       customerPhone: order.customerPhone || undefined,
       customerName: order.customerName || undefined,
+      items: order.items.map((i) => ({
+        id: i.id,
+        productId: i.productId || i.id || "",
+        name: i.name,
+        price: Number(i.price) || 0,
+        quantity: i.quantity || 1,
+      })),
+    });
+
+    trackSnapPurchase({
+      orderNumber: order.orderNumber,
+      totalAmount: Number(order.totalAmount) || 0,
+      currency: order.currency || "QAR",
+      customerEmail: order.customerEmail || undefined,
+      customerPhone: order.customerPhone || undefined,
       items: order.items.map((i) => ({
         id: i.id,
         productId: i.productId || i.id || "",

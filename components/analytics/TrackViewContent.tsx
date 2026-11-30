@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { trackViewContent } from "@/lib/analytics/meta-pixel";
+import { trackSnapViewContent } from "@/lib/analytics/snap-pixel";
 import { useCountryStore } from "@/lib/store/useCountryStore";
 
 interface TrackViewContentProps {
@@ -23,6 +24,14 @@ export function TrackViewContent({ product }: TrackViewContentProps) {
     trackedId.current = product.id;
 
     trackViewContent({
+      id: product.id,
+      name: product.name,
+      price: Number(product.basePrice) || 0,
+      currency: config?.currency || "QAR",
+      category: product.category,
+    });
+
+    trackSnapViewContent({
       id: product.id,
       name: product.name,
       price: Number(product.basePrice) || 0,
