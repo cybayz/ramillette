@@ -160,6 +160,7 @@ export async function sendSnapCapiEvent({
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(payload),
     });
