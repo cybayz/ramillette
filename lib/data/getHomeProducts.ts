@@ -95,11 +95,11 @@ export async function getHomeProducts() {
   });
 
   const tabFeaturedOrder = [
-    "sauvage-37",
-    "marj-27",
-    "oudh-roses-34",
-    "oudh-maracuja-33",
-    "oudh-lavender-35",
+    "sauvage",
+    "marj",
+    "oud-rose",
+    "oud-maraccuja",
+    "oud-lavender",
   ];
   const sortedBestSellers = [...bestSellersRaw].sort((a, b) => {
     const idxA = tabFeaturedOrder.indexOf(a.slug);
@@ -117,28 +117,42 @@ export async function getHomeProducts() {
   const newArrivals = (newArrivalsRaw.length > 0 ? newArrivalsRaw : inspiredRaw).map(formatCard);
 
   const topLuxuryOrder = [
-    "sauvage-37",
-    "marj-27",
-    "tobacco-vanille-40",
-    "oudh-maracuja-33",
-    "khamrah-24",
+    "sauvage",
+    "marj",
+    "tobaco-vanilla",
+    "oud-maraccuja",
+    "khamra",
+    "baccarat-rouge-540",
+    "aventus",
+    "grand-soir",
   ];
-  const topLuxuryProducts = topLuxuryOrder
+  const topLuxuryMatched = topLuxuryOrder
     .map((slug) => allProductsRaw.find((p) => p.slug === slug))
-    .filter(Boolean)
-    .map(formatCard);
+    .filter(Boolean);
+  const topLuxuryProducts = (
+    topLuxuryMatched.length > 0
+      ? topLuxuryMatched
+      : allProductsRaw.filter((p) => p.featured).slice(0, 8)
+  ).map(formatCard);
 
   const bestSellersOrder = [
-    "sauvage-37",
-    "marj-27",
-    "oudh-roses-34",
-    "oudh-maracuja-33",
-    "oudh-lavender-35",
+    "sauvage",
+    "marj",
+    "oud-rose",
+    "oud-maraccuja",
+    "oud-lavender",
+    "baccarat-rouge-540",
+    "aventus",
+    "hawas-for-him",
   ];
-  const bestSellersCarousel = bestSellersOrder
+  const bestSellersMatched = bestSellersOrder
     .map((slug) => allProductsRaw.find((p) => p.slug === slug))
-    .filter(Boolean)
-    .map(formatCard);
+    .filter(Boolean);
+  const bestSellersCarousel = (
+    bestSellersMatched.length > 0
+      ? bestSellersMatched
+      : sortedBestSellers.slice(0, 8)
+  ).map(formatCard);
 
   return {
     bestSellers,
