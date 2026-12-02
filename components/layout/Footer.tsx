@@ -52,7 +52,6 @@ export function Footer() {
         refund: "سياسة الاسترداد",
         exchange: "سياسة الاستبدال",
         copyright: "© 2026 راميلليت. جميع الحقوق محفوظة.",
-        designedBy: "تصميم",
         subscribedMsg: "شكرًا لاشتراكك في تحديثات راميلليت!",
       }
     : {
@@ -81,7 +80,6 @@ export function Footer() {
         refund: "Refund Policy",
         exchange: "Exchange Policy",
         copyright: "© 2026 Ramillette. All Right Reserved.",
-        designedBy: "Designed by",
         subscribedMsg: "Thank you for subscribing to Ramillette updates!",
       };
 
@@ -274,17 +272,6 @@ export function Footer() {
         {/* Foot Bottom: Copyright */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <div>{tFooter.copyright}</div>
-          <div className="text-neutral-500">
-            {tFooter.designedBy}{" "}
-            <a
-              href="https://wa.me/918848764059?text=i%20want%20ramillette%20type%20ecommerce%20website"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-neutral-400 hover:text-white underline transition-colors"
-            >
-              creatyvot
-            </a>
-          </div>
         </div>
       </div>
     </footer>

@@ -191,7 +191,6 @@ export const translations = {
       refund: "Refund Policy",
       exchange: "Exchange Policy",
       copyright: "© 2026 Ramillette. All Right Reserved.",
-      designedBy: "Designed by",
     },
     cart: {
       title: "Shopping Bag",
@@ -325,7 +324,6 @@ export const translations = {
       refund: "سياسة الاسترداد",
       exchange: "سياسة الاستبدال",
       copyright: "© 2026 راميلليت. جميع الحقوق محفوظة.",
-      designedBy: "تصميم",
     },
     cart: {
       title: "سلة المشتريات",
