@@ -76,13 +76,13 @@ export function RelatedProductsCarousel({
         {/* Carousel Row (5 items visible on desktop, smooth scrolling) */}
         <div
           ref={scrollRef}
-          className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory"
+          className="flex items-stretch gap-2.5 sm:gap-5 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory -mx-4 px-4 scroll-px-4 sm:mx-0 sm:px-0 sm:scroll-px-0"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {products.map((product) => (
             <div
               key={product.id}
-              className="w-[240px] sm:w-[260px] md:w-[270px] lg:w-[280px] shrink-0 snap-start flex flex-col"
+              className="flex-[0_0_41%] w-[41%] min-w-[41%] max-w-[41%] sm:flex-none sm:w-[260px] sm:min-w-0 sm:max-w-none md:w-[270px] lg:w-[280px] shrink-0 snap-start flex flex-col"
             >
               <ProductCard product={product} />
             </div>

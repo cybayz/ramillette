@@ -406,15 +406,15 @@ export function ProductCard({
         </div>
       ) : (
         /* Standard View Card Details (Star ratings + dual action buttons) */
-        <div className="flex flex-col flex-1 pt-3 text-start">
+        <div className="flex flex-col flex-1 pt-2 sm:pt-3 text-start">
           <Link
             href={productHref}
-            className="text-[15px] font-bold text-[#1c1c1c] hover:text-[#4e6648] transition-colors line-clamp-1 block text-start"
+            className="text-[13.5px] sm:text-[15px] font-bold text-[#1c1c1c] hover:text-[#4e6648] transition-colors line-clamp-1 block text-start"
           >
             {displayName}
           </Link>
 
-          <div className="flex items-center gap-1.5 mt-1">
+          <div className="flex items-center gap-1.5 mt-0.5 sm:mt-1">
             <div className="flex items-center text-[#108475]">
               {[...Array(5)].map((_, i) => (
                 <svg
@@ -422,7 +422,7 @@ export function ProductCard({
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="currentColor"
-                  className="w-3.5 h-3.5"
+                  className="w-3 h-3 sm:w-3.5 sm:h-3.5"
                 >
                   <path
                     fillRule="evenodd"
@@ -432,18 +432,18 @@ export function ProductCard({
                 </svg>
               ))}
             </div>
-            <span className="text-[12px] text-neutral-600 font-normal">
+            <span className="text-[11px] sm:text-[12px] text-neutral-600 font-normal">
               {reviewsText}
             </span>
           </div>
 
-          <div className="mt-1.5 text-start">
-            <span className="text-[15px] sm:text-base font-bold text-[#1c1c1c]">
+          <div className="mt-1 sm:mt-1.5 text-start">
+            <span className="text-[14px] sm:text-base font-bold text-[#1c1c1c]">
               {formatPrice(currentPrice, country)}
             </span>
           </div>
 
-          <div className="mt-3 flex flex-col gap-2">
+          <div className="mt-2 sm:mt-3 flex flex-col gap-1.5 sm:gap-2">
             {/* Button 1: Add to Cart to show popup & add to cart (or Notify Me if Out of Stock) */}
             {isOutOfStock ? (
               <button
@@ -453,18 +453,18 @@ export function ProductCard({
                   e.stopPropagation();
                   setIsNotifyModalOpen(true);
                 }}
-                className="w-full py-2 px-2 border border-amber-500/40 hover:border-amber-600 bg-amber-50/80 hover:bg-amber-100 text-amber-900 rounded-[6px] text-xs sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                className="w-full py-1.5 sm:py-2 px-2 border border-amber-500/40 hover:border-amber-600 bg-amber-50/80 hover:bg-amber-100 text-amber-900 rounded-[6px] text-[11.5px] sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
               >
-                <Bell size={14} className="stroke-[2] text-amber-700 shrink-0" />
+                <Bell size={13} className="stroke-[2] text-amber-700 shrink-0" />
                 <span className="truncate">{notifyMeText}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleAddToCartClick}
-                className="w-full py-2 px-2 border border-[#cfd3db] hover:border-[#1c1c1c] rounded-[6px] text-xs sm:text-[13px] font-semibold text-[#1c1c1c] bg-white hover:bg-neutral-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center shadow-2xs"
+                className="w-full py-1.5 sm:py-2 px-2 border border-[#cfd3db] hover:border-[#1c1c1c] rounded-[6px] text-[11.5px] sm:text-[13px] font-semibold text-[#1c1c1c] bg-white hover:bg-neutral-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center shadow-2xs"
               >
-                <ShoppingCart size={14} className="stroke-[1.8] shrink-0" />
+                <ShoppingCart size={13} className="stroke-[1.8] shrink-0" />
                 <span className="truncate">{addToCartText}</span>
               </button>
             )}
@@ -472,7 +472,7 @@ export function ProductCard({
             {/* Button 2: Choose & Buy (Navigates directly to Product Detail Page) */}
             <Link
               href={productHref}
-              className="w-full py-2 px-2 bg-[#4e6648] hover:bg-[#3d5239] text-white rounded-[6px] text-xs sm:text-[13px] font-semibold flex items-center justify-center transition-colors cursor-pointer shadow-xs active:scale-[0.99] text-center"
+              className="w-full py-1.5 sm:py-2 px-2 bg-[#4e6648] hover:bg-[#3d5239] text-white rounded-[6px] text-[11.5px] sm:text-[13px] font-semibold flex items-center justify-center transition-colors cursor-pointer shadow-xs active:scale-[0.99] text-center"
             >
               <span className="truncate">{chooseAndBuyText}</span>
             </Link>

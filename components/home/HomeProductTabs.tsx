@@ -129,13 +129,13 @@ export function HomeProductTabs({
           {/* Scrollable Row with Mobile Peeking Card */}
           <div
             ref={scrollContainerRef}
-            className="flex items-stretch gap-3 md:gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2 px-4 sm:px-0 snap-x snap-mandatory"
+            className="flex items-stretch gap-2.5 sm:gap-3 md:gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2 px-4 scroll-px-4 sm:px-0 sm:scroll-px-0 snap-x snap-mandatory"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
             {activeProducts.map((product) => (
               <div
                 key={product.id}
-                className="flex-[0_0_44%] w-[44%] min-w-[44%] max-w-[44%] sm:flex-[0_0_31%] sm:w-[31%] sm:min-w-[31%] sm:max-w-[31%] md:flex-[0_0_23%] md:w-[23%] md:min-w-[23%] md:max-w-[23%] lg:flex-[0_0_19%] lg:w-[19%] lg:min-w-[19%] lg:max-w-[19%] snap-start shrink-0 flex flex-col"
+                className="flex-[0_0_41%] w-[41%] min-w-[41%] max-w-[41%] sm:flex-[0_0_31%] sm:w-[31%] sm:min-w-[31%] sm:max-w-[31%] md:flex-[0_0_23%] md:w-[23%] md:min-w-[23%] md:max-w-[23%] lg:flex-[0_0_19%] lg:w-[19%] lg:min-w-[19%] lg:max-w-[19%] snap-start shrink-0 flex flex-col"
               >
                 <ProductCard product={product} />
               </div>
@@ -147,7 +147,7 @@ export function HomeProductTabs({
             type="button"
             onClick={() => scroll("left")}
             aria-label="Previous products"
-            className="flex absolute left-1.5 sm:left-2 md:-left-3 top-[38%] -translate-y-1/2 z-20 w-[34px] h-[34px] sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full bg-white/95 border border-neutral-200/80 shadow-[0_2px_8px_rgba(0,0,0,0.18)] items-center justify-center text-neutral-800 hover:text-black hover:bg-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className="flex absolute left-2 md:-left-3 top-[38%] -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full bg-white/95 border border-neutral-200/80 shadow-[0_2px_8px_rgba(0,0,0,0.18)] items-center justify-center text-neutral-800 hover:text-black hover:bg-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
@@ -157,7 +157,7 @@ export function HomeProductTabs({
             type="button"
             onClick={() => scroll("right")}
             aria-label="Next products"
-            className="flex absolute right-1.5 sm:right-2 md:-right-3 top-[38%] -translate-y-1/2 z-20 w-[34px] h-[34px] sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full bg-white/95 border border-neutral-200/80 shadow-[0_2px_8px_rgba(0,0,0,0.18)] items-center justify-center text-neutral-800 hover:text-black hover:bg-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
+            className="flex absolute right-2 md:-right-3 top-[38%] -translate-y-1/2 z-20 w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full bg-white/95 border border-neutral-200/80 shadow-[0_2px_8px_rgba(0,0,0,0.18)] items-center justify-center text-neutral-800 hover:text-black hover:bg-white hover:scale-105 active:scale-95 transition-all cursor-pointer"
           >
             {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </button>
