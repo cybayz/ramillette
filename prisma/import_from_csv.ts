@@ -56,6 +56,12 @@ function slugify(str: string): string {
     .replace(/^-|-$/g, "");
 }
 
+function computeCountryPrice(qarPrice: number, countryCode: string, exchangeRate: number): number {
+  if (countryCode === "QA") return qarPrice;
+  if (countryCode === "BH") return Number((qarPrice * exchangeRate).toFixed(3));
+  return Math.round(qarPrice * exchangeRate);
+}
+
 const IMAGE_OVERRIDES: Record<string, string> = {
   "dylan-blue-pour-homme": "dylan-blue.png",
 };
@@ -100,7 +106,69 @@ const NEW_ARRIVAL_SLUGS = new Set([
   "purpose-50",
 ]);
 
+async function updatePricesOnly(rows: Record<string, string>[]) {
+  const countries = await prisma.country.findMany({ where: { active: true } });
+  let updatedProducts = 0;
+
+  for (const row of rows) {
+    const materialId = row["Material ID"].trim();
+    const price30 = Math.round(Number(row["30 mL retail (QAR)"]));
+    const price50 = Math.round(Number(row["50 mL retail (QAR)"]));
+    const price100 = Math.round(Number(row["100 mL retail (QAR)"]));
+    const variantPrices: Record<string, number> = {
+      "30ml": price30,
+      "50ml": price50,
+      "100ml": price100,
+    };
+    const minPrice = Math.min(price30, price50, price100);
+
+    const product = await prisma.product.findUnique({
+      where: { sku: materialId },
+      include: { variants: true },
+    });
+    if (!product) {
+      throw new Error(`Product with SKU ${materialId} not found in database`);
+    }
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { basePrice: minPrice },
+    });
+
+    for (const c of countries) {
+      const rate = parseFloat(c.exchangeRate.toString()) || 1.0;
+      const localPrice = computeCountryPrice(minPrice, c.code, rate);
+      await prisma.productCountry.updateMany({
+        where: { productId: product.id, country: c.code },
+        data: { price: localPrice },
+      });
+    }
+
+    for (const v of product.variants) {
+      const vPrice = variantPrices[v.name];
+      if (!vPrice) continue;
+      await prisma.productVariant.update({
+        where: { id: v.id },
+        data: { price: vPrice },
+      });
+      for (const c of countries) {
+        const rate = parseFloat(c.exchangeRate.toString()) || 1.0;
+        const localPrice = computeCountryPrice(vPrice, c.code, rate);
+        await prisma.productVariantCountry.updateMany({
+          where: { variantId: v.id, country: c.code },
+          data: { price: localPrice },
+        });
+      }
+    }
+
+    updatedProducts++;
+  }
+
+  console.log(`Updated rounded whole-number prices for ${updatedProducts} products in place.`);
+}
+
 async function main() {
+  const pricesOnly = process.argv.includes("--prices-only");
   const csvPath = path.join(__dirname, "products_import.csv");
   if (!fs.existsSync(csvPath)) {
     throw new Error(`CSV file not found at ${csvPath}`);
@@ -112,6 +180,12 @@ async function main() {
 
   if (rows.length === 0) {
     throw new Error("CSV has 0 product rows. Aborting before clearing database.");
+  }
+
+  if (pricesOnly) {
+    await updatePricesOnly(rows);
+    await prisma.$disconnect();
+    return;
   }
 
   // Verify every product image exists locally in public/uploads/products before clearing DB
@@ -186,11 +260,11 @@ async function main() {
     const name = row["Product name"].trim();
     const slug = slugify(name);
 
-    const price30 = Number(row["30 mL retail (QAR)"]);
+    const price30 = Math.round(Number(row["30 mL retail (QAR)"]));
     const stock30 = parseInt(row["30 mL stock"], 10) || 15;
-    const price50 = Number(row["50 mL retail (QAR)"]);
+    const price50 = Math.round(Number(row["50 mL retail (QAR)"]));
     const stock50 = parseInt(row["50 mL stock"], 10) || 15;
-    const price100 = Number(row["100 mL retail (QAR)"]);
+    const price100 = Math.round(Number(row["100 mL retail (QAR)"]));
     const stock100 = parseInt(row["100 mL stock"], 10) || 15;
 
     const variantsData = [
@@ -252,7 +326,7 @@ async function main() {
           createMany: {
             data: countries.map((c) => {
               const rate = parseFloat(c.exchangeRate.toString()) || 1.0;
-              const localPrice = c.code === "QA" ? minPrice : minPrice * rate;
+              const localPrice = computeCountryPrice(minPrice, c.code, rate);
               return {
                 country: c.code,
                 price: localPrice,
@@ -275,7 +349,7 @@ async function main() {
               createMany: {
                 data: countries.map((c) => {
                   const rate = parseFloat(c.exchangeRate.toString()) || 1.0;
-                  const localPrice = c.code === "QA" ? v.price : v.price * rate;
+                  const localPrice = computeCountryPrice(v.price, c.code, rate);
                   return {
                     country: c.code,
                     price: localPrice,
