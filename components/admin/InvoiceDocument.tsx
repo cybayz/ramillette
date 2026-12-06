@@ -265,10 +265,12 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
                 <td className="py-3 px-3 print:py-1.5 print:px-2">
                   <p className="font-bold text-[#1c1c1c]">{item.productName}</p>
                   {item.sku && (
-                    <p className="font-mono text-[10px] text-neutral-400">SKU: {item.sku}</p>
+                    <p className="font-poppins text-[10px] font-medium text-neutral-700 print:text-black">
+                      SKU: {item.sku}
+                    </p>
                   )}
                 </td>
-                <td className="py-3 px-3 print:py-1.5 print:px-2 text-neutral-600 font-medium">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 font-poppins text-neutral-700 print:text-black font-medium">
                   {item.variantName || "Standard Bottle"}
                 </td>
                 <td className="py-3 px-3 print:py-1.5 print:px-2 text-center font-bold text-neutral-800">

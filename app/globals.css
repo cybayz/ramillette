@@ -866,6 +866,10 @@
   font-family: 'Clash Display', 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
+.font-poppins {
+  font-family: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
 .erp-print-portal {
   position: fixed;
   left: -99999px;

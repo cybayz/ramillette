@@ -154,12 +154,16 @@ export function ErpInvoiceTemplate({
       {/* Global font loading & thermal receipt print styles */}
       <style jsx global>{`
         @import url('https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Poppins:wght@400;500;600;700&display=swap');
 
         .erp-invoice-card {
           font-family: 'Clash Display', 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
+        }
+
+        .erp-invoice-card .font-poppins {
+          font-family: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         }
 
         @media print {
@@ -188,6 +192,8 @@ export function ErpInvoiceTemplate({
             margin: 0 auto !important;
             break-inside: avoid;
             page-break-inside: avoid;
+            -webkit-font-smoothing: auto !important;
+            -moz-osx-font-smoothing: auto !important;
           }
         }
       `}</style>
@@ -313,12 +319,12 @@ export function ErpInvoiceTemplate({
                     </div>
                   </div>
                   {subtitle && (
-                    <div className="text-[10px] sm:text-[10.5px] text-neutral-800 capitalize leading-tight">
+                    <div className="font-poppins text-[10px] sm:text-[10.5px] font-medium text-black capitalize leading-tight">
                       {subtitle}
                     </div>
                   )}
                   {variant && (
-                    <div className="text-[10px] sm:text-[10.5px] text-neutral-800 leading-tight">
+                    <div className="font-poppins text-[10px] sm:text-[10.5px] font-medium text-black leading-tight">
                       {variant}
                     </div>
                   )}
@@ -382,7 +388,7 @@ export function ErpInvoiceTemplate({
 
           {/* Itemized Subtransactions if multiple means used */}
           {receipt.payments && receipt.payments.length > 1 && (
-            <div className="border-l-2 border-black pl-2.5 my-1 space-y-0.5 text-[10.5px] text-neutral-900">
+            <div className="border-l-2 border-black pl-2.5 my-1 space-y-0.5 font-poppins text-[10.5px] font-medium text-black">
               {receipt.payments.map((p, idx) => (
                 <div key={idx} className="flex justify-between items-center">
                   <span>
