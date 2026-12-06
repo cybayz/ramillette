@@ -866,6 +866,17 @@
   font-family: 'Clash Display', 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
+.erp-print-portal {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  width: 400px;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media print {
   body.printing-erp-invoice {
     background-color: #ffffff !important;
@@ -874,23 +885,31 @@
     padding: 0 !important;
   }
 
-  body.printing-erp-invoice * {
-    visibility: hidden;
+  body.printing-erp-invoice > *:not(.erp-print-portal) {
+    display: none !important;
   }
 
-  body.printing-erp-invoice .erp-invoice-card,
-  body.printing-erp-invoice .erp-invoice-card * {
-    visibility: visible;
+  body.printing-erp-invoice > .erp-print-portal {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
   }
 
-  body.printing-erp-invoice .erp-invoice-card {
-    position: absolute;
-    left: 0;
-    top: 0;
+  body.printing-erp-invoice > .erp-print-portal .erp-invoice-card {
+    position: static !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin: 0 !important;
-    padding: 6mm !important;
+    margin: 0 auto !important;
+    padding: 8mm 6mm !important;
     box-shadow: none !important;
     border: none !important;
   }

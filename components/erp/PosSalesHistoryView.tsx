@@ -16,7 +16,8 @@ import {
   Calendar,
   CheckCircle2,
 } from "lucide-react";
-import { ErpInvoiceTemplate, ErpInvoiceData } from "@/components/erp/ErpInvoiceTemplate";
+import { type ErpInvoiceData } from "@/components/erp/ErpInvoiceTemplate";
+import { ErpInvoiceModal } from "@/components/erp/ErpInvoiceModal";
 
 interface PosSalesHistoryViewProps {
   initialPeriod?: "today" | "all";
@@ -35,6 +36,7 @@ export function PosSalesHistoryView({
   const [period, setPeriod] = useState<"today" | "all">(initialPeriod);
   const [summary, setSummary] = useState<{ todayCount: number; todayTotal: number; currency: string } | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<ErpInvoiceData | null>(null);
+  const [autoPrint, setAutoPrint] = useState(false);
 
   const fetchSales = async (q = searchQuery, p = period) => {
     try {
@@ -65,13 +67,7 @@ export function PosSalesHistoryView({
 
   const handlePrintSale = (receiptData: ErpInvoiceData) => {
     setActiveReceipt(receiptData);
-    setTimeout(() => {
-      document.body.classList.add("printing-erp-invoice");
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove("printing-erp-invoice");
-      }, 1000);
-    }, 150);
+    setAutoPrint(true);
   };
 
   return (
@@ -289,62 +285,21 @@ export function PosSalesHistoryView({
       </div>
 
       {/* POPUP MODAL: View Invoice Preview */}
-      {activeReceipt && (
-        <div
-          className="fixed inset-0 bg-black/85 backdrop-blur-xs flex items-center justify-center z-[200] p-3 sm:p-4 animate-in fade-in duration-150"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveReceipt(null);
-          }}
-        >
-          <div className="bg-[#181818] border border-[#333333] rounded-[12px] w-full max-w-md p-4 sm:p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto relative flex flex-col">
-            <div className="sticky top-0 bg-[#181818] z-30 -mt-1 pt-1 pb-3 border-b border-[#2e2e2e] flex justify-between items-center print:hidden">
-              <div className="flex items-center gap-1.5 text-[#faedcd] font-bold text-xs">
-                <Receipt size={16} />
-                <span>Invoice #{activeReceipt.invoiceNumber || activeReceipt.orderNumber}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveReceipt(null)}
-                className="text-neutral-400 hover:text-white p-1.5 rounded-md hover:bg-neutral-800 transition-colors cursor-pointer"
-                title="Close"
-                aria-label="Close invoice"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Printable Receipt Canvas */}
-            <div className="overflow-x-auto flex justify-center py-1">
-              <ErpInvoiceTemplate receipt={activeReceipt} />
-            </div>
-
-            {/* Modal Actions */}
-            <div className="sticky bottom-0 bg-[#181818] z-30 -mb-1 pb-1 pt-3 border-t border-[#2e2e2e] flex gap-2 print:hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  document.body.classList.add("printing-erp-invoice");
-                  window.print();
-                  setTimeout(() => {
-                    document.body.classList.remove("printing-erp-invoice");
-                  }, 1000);
-                }}
-                className="flex-1 py-2.5 rounded bg-[#faedcd] hover:bg-[#ebd59f] text-[#1c1c1c] font-black text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-all"
-              >
-                <Printer size={15} />
-                <span>Print Invoice</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveReceipt(null)}
-                className="py-2.5 px-4 rounded bg-[#2a2a2a] hover:bg-[#333333] text-neutral-300 text-xs font-bold cursor-pointer transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ErpInvoiceModal
+        receipt={activeReceipt}
+        autoPrint={autoPrint}
+        onAutoPrintTriggered={() => setAutoPrint(false)}
+        onClose={() => {
+          setAutoPrint(false);
+          setActiveReceipt(null);
+        }}
+        title={
+          <span className="flex items-center gap-1.5 text-[#faedcd]">
+            <Receipt size={16} />
+            <span>Invoice #{activeReceipt?.invoiceNumber || activeReceipt?.orderNumber}</span>
+          </span>
+        }
+      />
     </div>
   );
 }
