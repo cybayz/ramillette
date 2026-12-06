@@ -112,7 +112,7 @@ export class QatarEmailProvider implements EmailProvider {
         <div style="background: #fbf9f5; border: 1px solid #e5e5e5; padding: 15px; border-radius: 8px;">
           <p><strong>Total:</strong> QAR ${payload.total.toFixed(2)}</p>
           <p><strong>Order Type:</strong> ${isPickup ? "Boutique Pickup (Free)" : "Express Delivery"}</p>
-          <p><strong>Customer Care:</strong> +974 5555 1234 | support.qa@ramillette.com</p>
+          <p><strong>Customer Care:</strong> +974 6609 7444 | support.qa@ramillette.com</p>
         </div>
       </div>
     `;

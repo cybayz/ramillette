@@ -38,7 +38,7 @@ export function StoreSettingsView({ countries: initialCountries, settings }: Sto
 
   // Global settings state
   const [storeAddress, setStoreAddress] = useState(settings.storeAddress || "Souq Al Wakra, Building 45, Doha, Qatar");
-  const [storePhone, setStorePhone] = useState(settings.storePhone || "+974 5555 1234");
+  const [storePhone, setStorePhone] = useState(settings.storePhone || "+974 6609 7444");
   const [storeEmail, setStoreEmail] = useState(settings.storeEmail || "contact@ramillette.com");
   const [announcementText, setAnnouncementText] = useState(
     settings.announcementText || "Souq Al Wakra, Qatar • Free 2-Hour Express Delivery in Doha on orders over QAR 900"

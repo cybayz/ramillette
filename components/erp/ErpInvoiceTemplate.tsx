@@ -101,8 +101,6 @@ export function ErpInvoiceTemplate({
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
 
   const currency = receipt.currency || "QAR";
-  const outlet = receipt.storeName ? receipt.storeName.toUpperCase() : "AL WAKRA SOUQ";
-  const contact = receipt.storePhone || "+974 6609 7444";
   const invoiceNum = receipt.invoiceNumber || receipt.orderNumber || "RP-2026-0021";
   const formattedDate = formatInvoiceDate(receipt.createdAt);
   const formattedTime = formatInvoiceTime(receipt.createdAt);
@@ -245,10 +243,9 @@ export function ErpInvoiceTemplate({
           </div>
         </div>
 
-        {/* Outlet & Contact */}
-        <div className="flex justify-between items-center text-[10px] sm:text-[10.5px] font-semibold tracking-wider uppercase text-black mb-2 print:mb-1.5">
-          <span>OUTLET: {outlet}</span>
-          <span>CONTACT: {contact}</span>
+        {/* Store Address & Contact */}
+        <div className="text-center text-[11px] sm:text-[11.5px] font-poppins font-medium text-black mb-2 print:mb-1.5">
+          Souq Al Wakra, 66097444, Doha, Qatar
         </div>
 
         {/* Divider 1 */}

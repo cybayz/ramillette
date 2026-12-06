@@ -33,7 +33,7 @@ export class QatarSmsProvider implements SmsProvider {
   country: CountryCode = "QA";
 
   async sendOrderConfirmation(notification: SmsOrderNotification): Promise<SmsResult> {
-    const text = `Ramillette Perfumes: Thank you ${notification.customerName}! Your order ${notification.orderNumber} for QAR ${notification.total.toFixed(2)} is confirmed. Free express 2-hour delivery across Doha. Support: +974 5555 1234`;
+    const text = `Ramillette Perfumes: Thank you ${notification.customerName}! Your order ${notification.orderNumber} for QAR ${notification.total.toFixed(2)} is confirmed. Free express 2-hour delivery across Doha. Support: +974 6609 7444`;
     console.log(`[SMS-QA:Ooredoo] Dispatched to ${notification.customerPhone}: "${text}"`);
     return {
       success: true,

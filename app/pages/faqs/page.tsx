@@ -33,7 +33,7 @@ export default function FaqsPage() {
     },
     {
       q: "Can I cancel or modify an order after placing it?",
-      a: "Yes, you can cancel or modify your order free of charge within 1 hour of placement before our courier departs from Souq Al Wakra. Please contact our support team at +974 5555 1234.",
+      a: "Yes, you can cancel or modify your order free of charge within 1 hour of placement before our courier departs from Souq Al Wakra. Please contact our support team at +974 6609 7444.",
     },
   ];
 

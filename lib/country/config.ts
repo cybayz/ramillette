@@ -89,7 +89,7 @@ export const COUNTRIES: Record<CountryCode, CountryConfig> = {
     boutiqueLocationAr: "سوق الوكرة، قطر",
     deliveryNotice: "Free 2-Hour Express Delivery across Doha on orders over QAR 900",
     deliveryNoticeAr: "توصيل سريع مجاني خلال ساعتين في الدوحة للطلبات التي تزيد عن 900 ر.ق",
-    phone: "+974 5555 1234",
+    phone: "+974 6609 7444",
     supportEmail: "support.qa@ramillette.com",
     orderEmail: "orders@ramillette.qa",
     paymentMethods: [

@@ -128,7 +128,7 @@ export async function POST(request: Request) {
             idempotencyKey: idempotencyKey || null,
             customerName: customerName.trim(),
             customerEmail: customerEmail?.trim() || `${orderNumber.toLowerCase()}@pos.ramillette.internal`,
-            customerPhone: customerPhone?.trim() || store.phone || "+974 5555 1234",
+            customerPhone: customerPhone?.trim() || store.phone || "+974 6609 7444",
             shippingAddress: {
               type: "IN_STORE_PICKUP",
               channel: orderChannel,
