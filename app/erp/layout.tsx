@@ -51,7 +51,7 @@ export default async function ErpLayout({
   const activeStore = activeStoreData?.context || null;
 
   return (
-    <div className="min-h-screen bg-[#101010] text-[#eaeaea] flex flex-col font-sans selection:bg-[#faedcd] selection:text-[#1c1c1c]">
+    <div className="min-h-screen bg-[#101010] text-[#eaeaea] flex flex-col font-sans selection:bg-[#faedcd] selection:text-[#1c1c1c] print:block print:min-h-0 print:bg-white">
       {/* Global ERP Header */}
       <ErpHeader
         activeStore={activeStore}
@@ -60,9 +60,9 @@ export default async function ErpLayout({
         userRole={userRoleLabel}
       />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden print:block print:overflow-visible">
         {/* Sidebar Navigation */}
-        <div className="hidden md:block">
+        <div className="hidden md:block print:hidden">
           <ErpSidebar
             permissions={permissions}
             userRole={userRoleLabel}
@@ -71,8 +71,8 @@ export default async function ErpLayout({
         </div>
 
         {/* Dynamic Page Container */}
-        <main className="flex-1 overflow-y-auto bg-[#171717] min-w-0">
-          <div className="p-4 md:p-6 max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto bg-[#171717] min-w-0 print:overflow-visible print:bg-white">
+          <div className="p-4 md:p-6 max-w-7xl mx-auto print:p-0 print:max-w-none">
             {children}
           </div>
         </main>

@@ -26,9 +26,20 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
     .join(", ");
 
   return (
-    <div className="invoice-container bg-white text-[#1c1c1c] p-8 md:p-12 max-w-4xl mx-auto shadow-sm border border-neutral-200 rounded-lg print:border-none print:shadow-none print:p-0 print:m-0 print:max-w-none text-xs font-sans">
+    <div className="invoice-container bg-white text-[#1c1c1c] p-8 md:p-12 max-w-4xl mx-auto shadow-sm border border-neutral-200 rounded-lg print:border-none print:shadow-none print:p-2 print:m-0 print:max-w-none print:text-[11px] text-xs font-sans">
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: auto;
+            margin: 8mm;
+          }
+          body {
+            background: #ffffff !important;
+          }
+        }
+      `}</style>
       {/* Invoice Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-8 border-b-2 border-[#1c1c1c]">
+      <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start justify-between gap-6 print:gap-4 pb-8 print:pb-4 border-b-2 border-[#1c1c1c] print:break-inside-avoid">
         {/* Brand Logo & Tagline */}
         <div>
           <div className="flex items-center gap-3">
@@ -54,8 +65,8 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
         </div>
 
         {/* Invoice Title & Meta */}
-        <div className="sm:text-right space-y-1.5">
-          <div className="flex items-center gap-1.5 sm:justify-end">
+        <div className="sm:text-right print:text-right space-y-1.5 print:space-y-1">
+          <div className="flex items-center gap-1.5 sm:justify-end print:justify-end">
             <span className="inline-block px-3 py-1 bg-[#1c1c1c] text-[#faedcd] font-mono font-bold text-xs uppercase tracking-widest rounded-xs">
               Official Invoice
             </span>
@@ -103,7 +114,7 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
       </div>
 
       {/* Addresses Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 py-6 border-b border-neutral-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-8 print:gap-4 py-6 print:py-3.5 border-b border-neutral-200 print:break-inside-avoid">
         <div>
           <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400 block mb-2">
             {order.orderType === "PICKUP" ? "Customer / Recipient" : "Billed & Delivered To"}
@@ -233,40 +244,40 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
       </div>
 
       {/* Line Items Table */}
-      <div className="py-6">
+      <div className="py-6 print:py-3">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b-2 border-neutral-300 bg-neutral-50 text-[11px] font-bold uppercase text-neutral-600">
-              <th className="py-2.5 px-3 w-12 text-center">#</th>
-              <th className="py-2.5 px-3">Item Description</th>
-              <th className="py-2.5 px-3">Size / Variant</th>
-              <th className="py-2.5 px-3 text-center">Qty</th>
-              <th className="py-2.5 px-3 text-right">Unit Price</th>
-              <th className="py-2.5 px-3 text-right">Amount</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2 w-12 text-center">#</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2">Item Description</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2">Size / Variant</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2 text-center">Qty</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2 text-right">Unit Price</th>
+              <th className="py-2.5 px-3 print:py-1.5 print:px-2 text-right">Amount</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200">
             {order.items.map((item, index) => (
-              <tr key={item.id} className="text-xs">
-                <td className="py-3 px-3 text-center text-neutral-400 font-mono">
+              <tr key={item.id} className="text-xs print:text-[11px] print:break-inside-avoid">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 text-center text-neutral-400 font-mono">
                   {index + 1}
                 </td>
-                <td className="py-3 px-3">
+                <td className="py-3 px-3 print:py-1.5 print:px-2">
                   <p className="font-bold text-[#1c1c1c]">{item.productName}</p>
                   {item.sku && (
                     <p className="font-mono text-[10px] text-neutral-400">SKU: {item.sku}</p>
                   )}
                 </td>
-                <td className="py-3 px-3 text-neutral-600 font-medium">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 text-neutral-600 font-medium">
                   {item.variantName || "Standard Bottle"}
                 </td>
-                <td className="py-3 px-3 text-center font-bold text-neutral-800">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 text-center font-bold text-neutral-800">
                   {item.quantity}
                 </td>
-                <td className="py-3 px-3 text-right font-mono text-neutral-700">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 text-right font-mono text-neutral-700">
                   {formatPrice(item.unitPrice, order.country)}
                 </td>
-                <td className="py-3 px-3 text-right font-mono font-bold text-[#1c1c1c]">
+                <td className="py-3 px-3 print:py-1.5 print:px-2 text-right font-mono font-bold text-[#1c1c1c]">
                   {formatPrice(item.total, order.country)}
                 </td>
               </tr>
@@ -276,10 +287,10 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
       </div>
 
       {/* Financial Breakdown & Totals */}
-      <div className="pt-2 pb-6 border-t border-neutral-200 flex flex-col sm:flex-row justify-between items-start gap-6">
+      <div className="pt-2 pb-6 print:pt-1 print:pb-3 border-t border-neutral-200 flex flex-col sm:flex-row print:flex-row justify-between items-start gap-6 print:gap-4 print:break-inside-avoid">
         {/* Payment and Authenticity Assurance */}
         <div className="max-w-xs space-y-2 text-[11px] text-neutral-500">
-          <div className="p-3 bg-[#fbf9f5] border border-[#ecdac1] rounded-[6px]">
+          <div className="p-3 print:p-2.5 bg-[#fbf9f5] border border-[#ecdac1] rounded-[6px]">
             <p className="font-bold text-[#b6713e] uppercase tracking-wider text-[10px] mb-1">
               Guaranteed Authenticity
             </p>
@@ -293,7 +304,7 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
         </div>
 
         {/* Pricing Calculation Summary */}
-        <div className="w-full sm:w-72 space-y-2 bg-neutral-50 p-4 rounded-[6px] border border-neutral-200">
+        <div className="w-full sm:w-72 print:w-64 space-y-2 print:space-y-1.5 bg-neutral-50 p-4 print:p-3 rounded-[6px] border border-neutral-200">
           <div className="flex justify-between text-neutral-600">
             <span>Subtotal</span>
             <span className="font-mono font-semibold">{formatPrice(order.subtotal, order.country)}</span>
@@ -341,12 +352,12 @@ export function InvoiceDocument({ order }: InvoiceDocumentProps) {
       </div>
 
       {/* Invoice Bottom Legal & Signature Bar */}
-      <div className="pt-8 border-t border-dashed border-neutral-300 flex flex-col sm:flex-row items-center justify-between gap-4 text-neutral-400 text-[10px]">
+      <div className="pt-8 print:pt-4 border-t border-dashed border-neutral-300 flex flex-col sm:flex-row print:flex-row items-center justify-between gap-4 print:gap-2 text-neutral-400 text-[10px] print:break-inside-avoid">
         <div>
           <p>© 2026 Ramillette Perfumes. Souq Al Wakra, Qatar. All rights reserved.</p>
           <p>This is a computer-generated tax invoice and commercial receipt.</p>
         </div>
-        <div className="text-center sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0">
+        <div className="text-center sm:text-right print:text-right border-t sm:border-t-0 print:border-t-0 pt-2 sm:pt-0 print:pt-0">
           <p className="font-mono font-semibold text-neutral-600">Authorized Signature & Stamp</p>
           <p className="italic text-neutral-400">Ramillette Fragrances Distribution</p>
         </div>

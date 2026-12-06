@@ -122,8 +122,8 @@ export default async function ErpOrderInvoicePage({ params }: ErpInvoicePageProp
   };
 
   return (
-    <div className="min-h-screen bg-[#141414] py-8 px-4 print:bg-white print:p-0">
-      <div className="max-w-md mx-auto space-y-4">
+    <div className="min-h-screen bg-[#141414] py-8 px-4 print:min-h-0 print:bg-white print:p-0">
+      <div className="max-w-md mx-auto space-y-4 print:space-y-0 print:max-w-none">
         {/* Navigation & Actions: Hidden when printing */}
         <div className="flex items-center justify-between print:hidden">
           <Link

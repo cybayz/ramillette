@@ -102,7 +102,7 @@ export default async function AdminOrderInvoicePage({ params }: InvoicePageProps
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-4">
+    <div className="max-w-4xl mx-auto py-4 print:py-0 print:max-w-none">
       {/* Top action bar: hidden during print */}
       <InvoiceActionControls order={order} />
 

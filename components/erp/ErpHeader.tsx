@@ -118,7 +118,7 @@ export function ErpHeader({
   };
 
   return (
-    <header className="h-16 bg-[#181818] border-b border-[#2a2a2a] text-white px-4 md:px-6 flex items-center justify-between sticky top-0 z-40 shadow-md">
+    <header className="h-16 bg-[#181818] border-b border-[#2a2a2a] text-white px-4 md:px-6 flex items-center justify-between sticky top-0 z-40 shadow-md print:hidden">
       {/* Left: Active Store Context Switcher */}
       <div className="flex items-center gap-3">
         <div className="relative">

@@ -181,11 +181,13 @@ export function ErpInvoiceTemplate({
           }
           .erp-invoice-card {
             width: 100% !important;
-            max-width: 100% !important;
+            max-width: 400px !important;
             box-shadow: none !important;
             border: none !important;
-            padding: 8mm 6mm !important;
+            padding: 4mm 5mm !important;
             margin: 0 auto !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
         }
       `}</style>
@@ -225,26 +227,26 @@ export function ErpInvoiceTemplate({
         }}
       >
         {/* Brand Logo */}
-        <div className="text-center pt-2">
+        <div className="text-center pt-2 print:pt-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/ramillette-receipt-logo.png"
             alt="Ramillette"
-            className="w-[145px] sm:w-[155px] h-auto mx-auto object-contain block"
+            className="w-[145px] sm:w-[155px] print:w-[125px] h-auto mx-auto object-contain block"
           />
-          <div className="text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-black mt-3 mb-6">
+          <div className="text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-black mt-3 mb-6 print:mt-2 print:mb-3">
             THE ESSENCE OF ENCHANTMENT
           </div>
         </div>
 
         {/* Outlet & Contact */}
-        <div className="flex justify-between items-center text-[10px] sm:text-[10.5px] font-semibold tracking-wider uppercase text-black mb-2">
+        <div className="flex justify-between items-center text-[10px] sm:text-[10.5px] font-semibold tracking-wider uppercase text-black mb-2 print:mb-1.5">
           <span>OUTLET: {outlet}</span>
           <span>CONTACT: {contact}</span>
         </div>
 
         {/* Divider 1 */}
-        <div className="border-b border-black w-full my-2.5" />
+        <div className="border-b border-black w-full my-2.5 print:my-1.5" />
 
         {/* Invoice Meta */}
         <div className="space-y-1 text-[11px] sm:text-[11.5px] font-medium uppercase tracking-tight text-black py-0.5">
@@ -279,7 +281,7 @@ export function ErpInvoiceTemplate({
         </div>
 
         {/* Divider 2 */}
-        <div className="border-b border-black w-full my-2.5" />
+        <div className="border-b border-black w-full my-2.5 print:my-1.5" />
 
         {/* Items Table Header */}
         <div className="flex items-center text-[11px] sm:text-[11.5px] font-medium uppercase tracking-wider text-black pb-1.5 pt-0.5">
@@ -295,7 +297,7 @@ export function ErpInvoiceTemplate({
             receipt.items.map((it, idx) => {
               const { title, subtitle, variant } = parseItemLines(it);
               return (
-                <div key={it.id || idx} className="py-2.5 space-y-0.5">
+                <div key={it.id || idx} className="py-2.5 print:py-1.5 space-y-0.5">
                   <div className="flex items-baseline text-[11.5px] sm:text-[12px]">
                     <div className="flex-1 min-w-0 font-bold uppercase tracking-tight text-black pr-2 break-words">
                       {title}
@@ -329,7 +331,7 @@ export function ErpInvoiceTemplate({
         </div>
 
         {/* Divider 3 */}
-        <div className="border-b border-black w-full my-2.5" />
+        <div className="border-b border-black w-full my-2.5 print:my-1.5" />
 
         {/* Subtotal & Discount */}
         <div className="space-y-1 text-[11.5px] sm:text-[12px] font-medium uppercase text-black py-0.5">
@@ -354,10 +356,10 @@ export function ErpInvoiceTemplate({
         </div>
 
         {/* Divider 4 */}
-        <div className="border-b border-black w-full my-2.5" />
+        <div className="border-b border-black w-full my-2.5 print:my-1.5" />
 
         {/* Grand Total */}
-        <div className="flex justify-between items-center text-[15px] sm:text-[16px] font-bold uppercase text-black py-1">
+        <div className="flex justify-between items-center text-[15px] sm:text-[16px] font-bold uppercase text-black py-1 print:py-0.5">
           <span>TOTAL</span>
           <span>
             {currency} {total.toFixed(2)}
@@ -365,7 +367,7 @@ export function ErpInvoiceTemplate({
         </div>
 
         {/* Spacer before payment section */}
-        <div className="my-3.5" />
+        <div className="my-3.5 print:my-2" />
 
         {/* Payment Details */}
         <div className="space-y-1 text-[11.5px] sm:text-[12px] font-medium uppercase text-black py-0.5">
@@ -409,34 +411,34 @@ export function ErpInvoiceTemplate({
         </div>
 
         {/* Divider 5 */}
-        <div className="border-b border-black w-full my-2.5" />
+        <div className="border-b border-black w-full my-2.5 print:my-1.5" />
 
         {/* Footer */}
-        <div className="text-center pt-2.5 pb-1">
+        <div className="text-center pt-2.5 pb-1 print:pt-1.5 print:pb-0">
           <div className="text-[11px] sm:text-[12px] font-bold tracking-wider uppercase text-black">
             THANK YOU
           </div>
-          <div className="text-[10px] sm:text-[10.5px] font-medium tracking-widest uppercase text-black mt-0.5 mb-3.5">
+          <div className="text-[10px] sm:text-[10.5px] font-medium tracking-widest uppercase text-black mt-0.5 mb-3.5 print:mb-2">
             FOR SHOPPING WITH US
           </div>
 
           {/* QR Code */}
-          <div className="flex justify-center my-3">
+          <div className="flex justify-center my-3 print:my-1.5">
             {qrCodeDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qrCodeDataUrl}
                 alt="QR Code"
-                className="w-[105px] h-[105px] object-contain block"
+                className="w-[105px] h-[105px] print:w-[84px] print:h-[84px] object-contain block"
               />
             ) : (
-              <div className="w-[105px] h-[105px] bg-neutral-100 flex items-center justify-center text-[9px] text-neutral-400">
+              <div className="w-[105px] h-[105px] print:w-[84px] print:h-[84px] bg-neutral-100 flex items-center justify-center text-[9px] text-neutral-400">
                 Generating QR...
               </div>
             )}
           </div>
 
-          <div className="text-[11px] sm:text-[11.5px] font-semibold tracking-widest uppercase text-black mt-2">
+          <div className="text-[11px] sm:text-[11.5px] font-semibold tracking-widest uppercase text-black mt-2 print:mt-1">
             {receipt.websiteUrl || "WWW.RAMILLETTE.COM"}
           </div>
         </div>

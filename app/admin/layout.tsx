@@ -52,9 +52,9 @@ export default async function AdminLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] flex">
+    <div className="min-h-screen bg-[#f5f5f5] flex print:block print:min-h-0 print:bg-white">
       {/* Sidebar */}
-      <aside className="w-64 bg-[#1c1c1c] text-white flex flex-col justify-between shrink-0 hidden md:flex">
+      <aside className="w-64 bg-[#1c1c1c] text-white flex flex-col justify-between shrink-0 hidden md:flex print:hidden">
         <div>
           {/* Logo */}
           <div className="p-6 border-b border-[#2d2d2d]">
@@ -105,7 +105,7 @@ export default async function AdminLayout({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-[#e5e5e5] px-6 flex items-center justify-between">
+        <header className="h-16 bg-white border-b border-[#e5e5e5] px-6 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-3 md:hidden">
             <AdminSidebarMobile />
             <span className="font-bold text-sm text-[#1c1c1c]">
@@ -129,7 +129,7 @@ export default async function AdminLayout({
         </header>
 
         {/* Page Container */}
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-6 md:p-8 overflow-y-auto print:p-0 print:overflow-visible">{children}</main>
       </div>
     </div>
   );
