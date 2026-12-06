@@ -62,7 +62,6 @@ export async function GET(request: Request) {
           where: { storeId },
         },
       },
-      take: 50,
       orderBy: { name: "asc" },
     });
 
