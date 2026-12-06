@@ -602,15 +602,6 @@ function LoginForm() {
                   {isAr ? "إنشاء حساب" : "Create Account"}
                 </Link>
               </div>
-
-              {/* Demo Accounts box */}
-              <div className="mt-4 p-3 bg-neutral-100 rounded-[5px] text-[11px] text-neutral-600">
-                <span className="font-bold">{isAr ? "حسابات تجريبية:" : "Demo Accounts:"}</span>
-                <br />
-                Admin: <code>admin@ramillette.com</code> / <code>Admin@123456</code>
-                <br />
-                Customer: <code>customer@ramillette.com</code> / <code>Customer@123456</code>
-              </div>
             </div>
           )}
         </div>
