@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 
 export async function POST(request: Request) {
+  if (process.env.NEXT_PUBLIC_ENABLE_OTP_LOGIN !== "true") {
+    return NextResponse.json(
+      {
+        error:
+          "Mobile OTP login is temporarily unavailable. Please sign in with your email and password.",
+      },
+      { status: 503 }
+    );
+  }
+
   try {
     const body = await request.json();
     const { phone, countryPrefix = "+974" } = body;

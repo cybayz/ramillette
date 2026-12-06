@@ -30,6 +30,8 @@ const GCC_PHONE_CODES = [
   { code: "OM", prefix: "+968", name: "Oman", flag: "🇴🇲" },
 ];
 
+const OTP_LOGIN_ENABLED = process.env.NEXT_PUBLIC_ENABLE_OTP_LOGIN === "true";
+
 function LoginForm() {
   const router = useRouter();
   const pathname = usePathname();
@@ -39,8 +41,10 @@ function LoginForm() {
   const isAr = Boolean(pathname?.startsWith("/ar"));
   const { config } = useCountryStore();
 
-  // Auth Mode: "phone" (default fast flow) or "email" (standard fallback)
-  const [authMode, setAuthMode] = useState<"phone" | "email">("phone");
+  // Auth Mode: "phone" (when OTP is enabled) or "email" (email & password)
+  const [authMode, setAuthMode] = useState<"phone" | "email">(
+    OTP_LOGIN_ENABLED ? "phone" : "email"
+  );
 
   // Phone OTP Flow State
   const [phoneStep, setPhoneStep] = useState<"enter_phone" | "enter_otp">("enter_phone");
@@ -272,14 +276,22 @@ function LoginForm() {
             <ShoppingBag size={18} className="shrink-0 mt-0.5 text-[#b6713e]" />
             <div>
               <p className="font-bold text-[#1c1c1c] mb-0.5">
-                {isAr
-                  ? "تسجيل الدخول السريع لمتابعة الدفع"
-                  : "Fast sign in to complete your checkout"}
+                {OTP_LOGIN_ENABLED
+                  ? isAr
+                    ? "تسجيل الدخول السريع لمتابعة الدفع"
+                    : "Fast sign in to complete your checkout"
+                  : isAr
+                    ? "تسجيل الدخول لمتابعة الدفع"
+                    : "Sign in to complete your checkout"}
               </p>
               <p className="text-neutral-600">
-                {isAr
-                  ? "قم بتأكيد رقم جوالك وسنربط سلتك وعنوانك تلقائياً بحسابك."
-                  : "Verify your phone number and we'll link your cart and delivery details automatically."}
+                {OTP_LOGIN_ENABLED
+                  ? isAr
+                    ? "قم بتأكيد رقم جوالك وسنربط سلتك وعنوانك تلقائياً بحسابك."
+                    : "Verify your phone number and we'll link your cart and delivery details automatically."
+                  : isAr
+                    ? "سجّل الدخول ببريدك الإلكتروني وسنربط سلتك وعنوانك تلقائياً بحسابك."
+                    : "Sign in with your email and we'll link your cart and delivery details automatically."}
               </p>
             </div>
           </div>
@@ -294,9 +306,9 @@ function LoginForm() {
           )}
 
           {/* ======================================================== */}
-          {/* 1. FAST MOBILE NUMBER + OTP FLOW (PRIMARY)               */}
+          {/* 1. FAST MOBILE NUMBER + OTP FLOW (PRIMARY WHEN ENABLED)  */}
           {/* ======================================================== */}
-          {authMode === "phone" ? (
+          {OTP_LOGIN_ENABLED && authMode === "phone" ? (
             <div>
               {phoneStep === "enter_phone" ? (
                 /* Step A: Input Mobile Number */
@@ -558,24 +570,26 @@ function LoginForm() {
                 </Button>
               </form>
 
-              {/* Switch back to Mobile OTP */}
-              <div className="mt-6 pt-6 border-t border-[#e5e5e5]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode("phone");
-                    setError("");
-                  }}
-                  className="w-full py-2.5 px-4 rounded-[6px] border border-[#ecdec1] bg-[#faedcd]/40 text-xs font-bold text-[#b6713e] hover:bg-[#faedcd] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Smartphone size={14} />
-                  <span>
-                    {isAr
-                      ? "← الدخول عبر رقم الجوال السريع (OTP)"
-                      : "← Back to Fast Mobile OTP Login"}
-                  </span>
-                </button>
-              </div>
+              {/* Switch back to Mobile OTP (only shown when OTP login is enabled) */}
+              {OTP_LOGIN_ENABLED && (
+                <div className="mt-6 pt-6 border-t border-[#e5e5e5]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("phone");
+                      setError("");
+                    }}
+                    className="w-full py-2.5 px-4 rounded-[6px] border border-[#ecdec1] bg-[#faedcd]/40 text-xs font-bold text-[#b6713e] hover:bg-[#faedcd] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Smartphone size={14} />
+                    <span>
+                      {isAr
+                        ? "← الدخول عبر رقم الجوال السريع (OTP)"
+                        : "← Back to Fast Mobile OTP Login"}
+                    </span>
+                  </button>
+                </div>
+              )}
 
               {/* Register Link */}
               <div className="mt-4 text-center text-xs text-neutral-600">
