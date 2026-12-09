@@ -85,12 +85,18 @@ export default function CartPage() {
     }
   };
 
-  const { country, config } = useCountryStore();
+  const { country, config, loadCountries } = useCountryStore();
+  React.useEffect(() => {
+    loadCountries();
+  }, [loadCountries]);
   const subtotal = getSubtotal();
   const discount = getDiscountTotal();
-  const shippingThreshold = config?.freeShippingThreshold ?? 900;
-  const standardShippingFee = config?.standardShippingFee ?? 30.0;
-  const shipping = subtotal >= shippingThreshold || subtotal === 0 ? 0 : standardShippingFee;
+  const shippingThreshold = config?.freeShippingThreshold ?? 0;
+  const standardShippingFee = config?.standardShippingFee ?? 0;
+  const shipping =
+    standardShippingFee <= 0 || subtotal >= shippingThreshold || subtotal === 0
+      ? 0
+      : standardShippingFee;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   if (items.length === 0) {
@@ -148,7 +154,7 @@ export default function CartPage() {
 
         {/* Free Shipping Progress Meter */}
         <div className="mb-8">
-          <FreeShippingBar currentAmount={subtotal} threshold={shippingThreshold} />
+          <FreeShippingBar currentAmount={subtotal} isAr={isAr} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">

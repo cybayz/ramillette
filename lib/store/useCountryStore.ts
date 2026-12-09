@@ -21,7 +21,7 @@ export const useCountryStore = create<CountryState>()(
 
       loadCountries: async () => {
         try {
-          const res = await fetch("/api/countries");
+          const res = await fetch("/api/countries", { cache: "no-store" });
           if (res.ok) {
             const data = await res.json();
             if (data.success && Array.isArray(data.countries) && data.countries.length > 0) {

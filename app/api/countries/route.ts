@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { COUNTRIES as fallbackCountries, resolvePaymentMethods } from "@/lib/country/config";
 
-export const revalidate = 60; // Cache for 60 seconds
+export const revalidate = 0; // Always return latest regional shipping & tax settings
 
 export async function GET() {
   try {

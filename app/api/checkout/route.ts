@@ -241,7 +241,7 @@ export async function POST(request: Request) {
 
     const shippingFee = isPickup
       ? 0.0
-      : (calculatedSubtotal >= freeShippingThreshold ? 0.0 : standardShippingFee);
+      : (standardShippingFee <= 0 || calculatedSubtotal >= freeShippingThreshold ? 0.0 : standardShippingFee);
     const allowGiftWrap = dbCountry?.allowGiftWrap ?? countryConfig.allowGiftWrap ?? true;
 
     // Resolve available gift wrap tiers from database or fallback defaults

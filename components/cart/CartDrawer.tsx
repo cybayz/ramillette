@@ -21,7 +21,7 @@ export function CartDrawer() {
   }
 
   const isAr = Boolean(pathname?.startsWith("/ar"));
-  const { country, config } = useCountryStore();
+  const { country, config, loadCountries } = useCountryStore();
 
   const {
     items,
@@ -42,6 +42,7 @@ export function CartDrawer() {
 
   React.useEffect(() => {
     if (!isOpen) return;
+    loadCountries();
     fetch(`/api/loyalty/status?country=${country}`)
       .then((r) => r.json())
       .then((data) => {
@@ -178,7 +179,7 @@ export function CartDrawer() {
       <div className="flex flex-col">
         {/* Free Shipping Progress */}
         <div className="mb-3">
-          <FreeShippingBar currentAmount={subtotal} threshold={900} />
+          <FreeShippingBar currentAmount={subtotal} isAr={isAr} />
         </div>
 
         {/* Empty State */}

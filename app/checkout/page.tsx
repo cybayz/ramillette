@@ -308,7 +308,7 @@ export default function CheckoutPage() {
   // --- Derived totals (computed before hooks that depend on them) ---
   const subtotal = getSubtotal();
   const discount = getDiscountTotal();
-  const shipping = orderType === "PICKUP" ? 0.0 : (subtotal >= config.freeShippingThreshold ? 0.0 : config.standardShippingFee);
+  const shipping = orderType === "PICKUP" ? 0.0 : (config.standardShippingFee <= 0 || subtotal >= config.freeShippingThreshold ? 0.0 : config.standardShippingFee);
   const allowGiftWrap = (config as any).allowGiftWrap !== false;
   const availableGiftWrapOptions: GiftWrapOption[] = (
     (config as any).giftWrapOptions && Array.isArray((config as any).giftWrapOptions) && (config as any).giftWrapOptions.length > 0
@@ -771,7 +771,7 @@ export default function CheckoutPage() {
                           <span>{isAr ? "توصيل للعنوان" : "Home / Office Delivery"}</span>
                         </span>
                         <span className="text-[10px] font-semibold text-neutral-500">
-                          {subtotal >= config.freeShippingThreshold ? (
+                          {config.standardShippingFee <= 0 || subtotal >= config.freeShippingThreshold ? (
                             <span className="text-[#0d9d00] font-bold">{isAr ? "مجاناً" : "FREE"}</span>
                           ) : (
                             formatPrice(config.standardShippingFee, country)
