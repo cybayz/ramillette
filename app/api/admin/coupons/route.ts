@@ -31,16 +31,19 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { code, type, value, minimumOrder, usageLimit, isPublic, description } = body;
+    const { code, type, value, minimumOrder, usageLimit, isPublic, autoApply, description } = body;
 
-    if (!code || value === undefined) {
+    const isAutoApply = Boolean(autoApply);
+    if ((!code && !isAutoApply) || value === undefined) {
       return NextResponse.json(
         { error: "Code and discount value are required" },
         { status: 400 }
       );
     }
 
-    const cleanCode = code.trim().toUpperCase();
+    const cleanCode = code && code.trim()
+      ? code.trim().toUpperCase()
+      : `AUTO-${type === "FIXED_AMOUNT" ? "FLAT" : "PCT"}${Number(value)}-${Date.now().toString().slice(-4)}`;
 
     try {
       const coupon = await prisma.coupon.create({
@@ -50,7 +53,8 @@ export async function POST(request: Request) {
           value: Number(value),
           minimumOrder: minimumOrder ? Number(minimumOrder) : null,
           usageLimit: usageLimit ? Number(usageLimit) : null,
-          isPublic: isPublic !== undefined ? Boolean(isPublic) : true,
+          isPublic: isAutoApply ? false : (isPublic !== undefined ? Boolean(isPublic) : true),
+          autoApply: isAutoApply,
           description: description ? description.trim() : null,
           active: true,
         },
@@ -100,7 +104,7 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json();
-    const { id, code, type, active, isPublic, description, value, minimumOrder, usageLimit } = body;
+    const { id, code, type, active, isPublic, autoApply, description, value, minimumOrder, usageLimit } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Coupon ID is required" }, { status: 400 });
@@ -115,6 +119,7 @@ export async function PATCH(request: Request) {
           ...(type !== undefined ? { type: type === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "PERCENTAGE" } : {}),
           ...(active !== undefined ? { active: Boolean(active) } : {}),
           ...(isPublic !== undefined ? { isPublic: Boolean(isPublic) } : {}),
+          ...(autoApply !== undefined ? { autoApply: Boolean(autoApply) } : {}),
           ...(description !== undefined ? { description: description ? description.trim() : null } : {}),
           ...(value !== undefined ? { value: Number(value) } : {}),
           ...(minimumOrder !== undefined

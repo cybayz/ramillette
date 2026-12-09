@@ -6,6 +6,9 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useCountryStore } from "@/lib/store/useCountryStore";
+import { useAutoOfferStore } from "@/lib/store/useAutoOfferStore";
+import { resolveAutoApplyOffer, formatOfferRewardLabel } from "@/lib/coupons/autoApply";
+import { AutoApplyOfferBanner } from "@/components/ui/AutoApplyOfferBanner";
 import { resolvePaymentMethods, COUNTRIES, CountryCode, GiftWrapOption } from "@/lib/country/config";
 import { Button } from "@/components/ui/Button";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
@@ -82,6 +85,11 @@ export default function CheckoutPage() {
   const pathname = usePathname();
   const isAr = Boolean(pathname?.startsWith("/ar"));
   const { country, config } = useCountryStore();
+  const { offers: autoOffers, loadOffers: loadAutoOffers } = useAutoOfferStore();
+
+  useEffect(() => {
+    loadAutoOffers();
+  }, [loadAutoOffers]);
 
   const {
     items,
@@ -311,7 +319,11 @@ export default function CheckoutPage() {
 
   // --- Derived totals (computed before hooks that depend on them) ---
   const subtotal = getSubtotal();
-  const discount = getDiscountTotal();
+  const manualDiscount = getDiscountTotal();
+  const autoOfferResult = resolveAutoApplyOffer(autoOffers, subtotal);
+  const autoDiscount = autoOfferResult.discountAmount;
+  const usingAutoOffer = autoOfferResult.appliedOffer !== null && autoDiscount >= manualDiscount && autoDiscount > 0;
+  const discount = Math.max(manualDiscount, autoDiscount);
   const shipping = orderType === "PICKUP" ? 0.0 : (config.standardShippingFee <= 0 || subtotal >= config.freeShippingThreshold ? 0.0 : config.standardShippingFee);
   const allowGiftWrap = (config as any).allowGiftWrap !== false;
   const availableGiftWrapOptions: GiftWrapOption[] = (
@@ -1670,6 +1682,9 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              {/* Auto-Apply Offer Progress / Celebration */}
+              <AutoApplyOfferBanner subtotal={subtotal} isAr={isAr} />
+
               {/* Promo Offers & Secret Code Entry */}
               <div className="pt-3 border-t border-[#f0ece1]">
                 <CheckoutCoupons />
@@ -1704,7 +1719,13 @@ export default function CheckoutPage() {
 
                 {discount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Discount ({coupon?.code})</span>
+                    <span>
+                      {usingAutoOffer && autoOfferResult.appliedOffer
+                        ? (isAr
+                            ? `عرض تلقائي (${formatOfferRewardLabel(autoOfferResult.appliedOffer, config.currency, true)})`
+                            : `Auto-Applied (${formatOfferRewardLabel(autoOfferResult.appliedOffer, config.currency, false)})`)
+                        : `Discount (${coupon?.code})`}
+                    </span>
                     <span>-{formatPrice(discount, country)}</span>
                   </div>
                 )}

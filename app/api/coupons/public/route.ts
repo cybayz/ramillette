@@ -11,6 +11,7 @@ export async function GET() {
       where: {
         active: true,
         isPublic: true,
+        autoApply: false,
         OR: [
           { expiresAt: null },
           { expiresAt: { gt: now } },

@@ -7,11 +7,14 @@ import { usePathname } from "next/navigation";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { Drawer } from "@/lib/../components/ui/Drawer";
 import { FreeShippingBar } from "@/lib/../components/ui/FreeShippingBar";
+import { AutoApplyOfferBanner } from "@/components/ui/AutoApplyOfferBanner";
 import { QuantityStepper } from "@/lib/../components/ui/QuantityStepper";
 import { Button } from "@/lib/../components/ui/Button";
 import { formatPrice } from "@/lib/utils";
 import { ShoppingBag, Trash2, ArrowRight, Plus, Coins } from "lucide-react";
 import { useCountryStore } from "@/lib/store/useCountryStore";
+import { useAutoOfferStore } from "@/lib/store/useAutoOfferStore";
+import { resolveAutoApplyOffer } from "@/lib/coupons/autoApply";
 import { PayLaterCartButton } from "@/components/cart/PayLaterCartButton";
 
 export function CartDrawer() {
@@ -22,6 +25,7 @@ export function CartDrawer() {
 
   const isAr = Boolean(pathname?.startsWith("/ar"));
   const { country, config, loadCountries } = useCountryStore();
+  const { offers: autoOffers, loadOffers: loadAutoOffers } = useAutoOfferStore();
 
   const {
     items,
@@ -43,6 +47,7 @@ export function CartDrawer() {
   React.useEffect(() => {
     if (!isOpen) return;
     loadCountries();
+    loadAutoOffers();
     fetch(`/api/loyalty/status?country=${country}`)
       .then((r) => r.json())
       .then((data) => {
@@ -99,6 +104,9 @@ export function CartDrawer() {
 
   const subtotal = getSubtotal();
   const totalCount = getTotalItems();
+  const autoOfferResult = resolveAutoApplyOffer(autoOffers, subtotal);
+  const autoDiscount = autoOfferResult.discountAmount;
+  const effectiveSubtotal = Math.max(0, subtotal - autoDiscount);
 
   return (
     <Drawer
@@ -116,19 +124,34 @@ export function CartDrawer() {
       footer={
         items.length > 0 ? (
           <div className="space-y-2.5">
-            {/* Subtotal */}
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-semibold text-neutral-600 block">
-                  {isAr ? "المجموع الفرعي" : "Subtotal"}
-                </span>
-                <span className="text-[10px] text-neutral-400">
-                  {isAr ? "الضرائب ورسوم الشحن تُحسب عند الدفع" : "Taxes & shipping calculated at checkout"}
-                </span>
+            {/* Subtotal & Auto-Applied Offer */}
+            <div className="space-y-1">
+              {autoDiscount > 0 && (
+                <div className="flex items-center justify-between text-xs font-semibold text-emerald-700">
+                  <span>{isAr ? "خصم تلقائي" : "Auto-Applied Offer"}</span>
+                  <span>-{formatPrice(autoDiscount, country)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-neutral-600 block">
+                    {isAr ? "المجموع الفرعي" : "Subtotal"}
+                  </span>
+                  <span className="text-[10px] text-neutral-400">
+                    {isAr ? "الضرائب ورسوم الشحن تُحسب عند الدفع" : "Taxes & shipping calculated at checkout"}
+                  </span>
+                </div>
+                <div className="text-right">
+                  {autoDiscount > 0 && (
+                    <span className="text-xs text-neutral-400 line-through block">
+                      {formatPrice(subtotal, country)}
+                    </span>
+                  )}
+                  <span className="text-base sm:text-lg font-bold text-[#1c1c1c]">
+                    {formatPrice(effectiveSubtotal, country)}
+                  </span>
+                </div>
               </div>
-              <span className="text-base sm:text-lg font-bold text-[#1c1c1c]">
-                {formatPrice(subtotal, country)}
-              </span>
             </div>
 
             {/* Terms agreement */}
@@ -165,7 +188,7 @@ export function CartDrawer() {
 
               <PayLaterCartButton
                 onPayLaterClick={handleBuyWithPayLater}
-                subtotal={subtotal}
+                subtotal={effectiveSubtotal}
                 currency={config.currency}
                 isAr={isAr}
                 disabled={!agreedToTerms}
@@ -178,8 +201,11 @@ export function CartDrawer() {
     >
       <div className="flex flex-col">
         {/* Free Shipping Progress */}
-        <div className="mb-3">
+        <div className="mb-3 space-y-2">
           <FreeShippingBar currentAmount={subtotal} isAr={isAr} />
+          {items.length > 0 && (
+            <AutoApplyOfferBanner subtotal={subtotal} isAr={isAr} />
+          )}
         </div>
 
         {/* Empty State */}

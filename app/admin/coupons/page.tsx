@@ -18,6 +18,7 @@ export default async function AdminCouponsPage() {
     usageLimit: c.usageLimit,
     usedCount: c.usedCount,
     isPublic: c.isPublic,
+    autoApply: c.autoApply,
     description: c.description || "",
     active: c.active,
   }));

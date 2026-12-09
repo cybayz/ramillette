@@ -1,3 +1,4 @@
+import { resolveAutoApplyOffer } from "@/lib/coupons/autoApply";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession } from "@/lib/auth/session";
@@ -197,9 +198,9 @@ export async function POST(request: Request) {
       });
     }
 
-    // 3. Server-side Coupon Recalculation
-    let discountAmount = 0;
-    let appliedCouponId: string | null = null;
+    // 3. Server-side Coupon & Auto-Apply Offer Recalculation
+    let manualDiscountAmount = 0;
+    let manualCouponId: string | null = null;
 
     if (couponCode && couponCode.trim()) {
       const coupon = await prisma.coupon.findUnique({
@@ -209,19 +210,54 @@ export async function POST(request: Request) {
       if (
         coupon &&
         coupon.active &&
+        (!coupon.startsAt || new Date() >= coupon.startsAt) &&
+        (!coupon.expiresAt || new Date() <= coupon.expiresAt) &&
         (!coupon.minimumOrder || calculatedSubtotal >= Number(coupon.minimumOrder)) &&
         (!coupon.usageLimit || coupon.usedCount < coupon.usageLimit)
       ) {
-        appliedCouponId = coupon.id;
+        manualCouponId = coupon.id;
         if (coupon.type === "PERCENTAGE") {
-          discountAmount = (calculatedSubtotal * Number(coupon.value)) / 100;
+          manualDiscountAmount = (calculatedSubtotal * Number(coupon.value)) / 100;
           if (coupon.maximumDiscount) {
-            discountAmount = Math.min(discountAmount, Number(coupon.maximumDiscount));
+            manualDiscountAmount = Math.min(manualDiscountAmount, Number(coupon.maximumDiscount));
           }
         } else {
-          discountAmount = Math.min(Number(coupon.value), calculatedSubtotal);
+          manualDiscountAmount = Math.min(Number(coupon.value), calculatedSubtotal);
         }
       }
+    }
+
+    const now = new Date();
+    const activeAutoOffersRaw = await prisma.coupon.findMany({
+      where: {
+        active: true,
+        autoApply: true,
+        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
+      },
+    });
+    const eligibleAutoOffers = activeAutoOffersRaw
+      .filter((c) => !c.usageLimit || c.usedCount < c.usageLimit)
+      .map((c) => ({
+        id: c.id,
+        code: c.code,
+        type: c.type,
+        value: Number(c.value),
+        minimumOrder: c.minimumOrder ? Number(c.minimumOrder) : null,
+        maximumDiscount: c.maximumDiscount ? Number(c.maximumDiscount) : null,
+        description: c.description || "",
+      }));
+
+    const autoResolved = resolveAutoApplyOffer(eligibleAutoOffers, calculatedSubtotal);
+
+    let discountAmount = manualDiscountAmount;
+    let appliedCouponId: string | null = manualCouponId;
+    let appliedAutoOfferNote = "";
+
+    if (autoResolved.appliedOffer && autoResolved.discountAmount > manualDiscountAmount) {
+      discountAmount = autoResolved.discountAmount;
+      appliedCouponId = autoResolved.appliedOffer.id;
+      appliedAutoOfferNote = `[Auto-Apply Offer: ${autoResolved.appliedOffer.code}]`;
     }
 
     // 4. Country-Specific Shipping & VAT Calculation (using DB settings if present)
@@ -440,6 +476,7 @@ export async function POST(request: Request) {
             country: countryConfig.name,
           },
           deliveryNotes: deliveryNotes || null,
+          adminNotes: appliedAutoOfferNote || null,
           isGift: Boolean(isGift),
           giftMessage: isGift && giftMessage ? String(giftMessage).trim() : null,
           hasGiftWrap: shouldApplyGiftWrap,

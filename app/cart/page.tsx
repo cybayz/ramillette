@@ -6,8 +6,11 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useCountryStore } from "@/lib/store/useCountryStore";
+import { useAutoOfferStore } from "@/lib/store/useAutoOfferStore";
+import { resolveAutoApplyOffer } from "@/lib/coupons/autoApply";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { FreeShippingBar } from "@/components/ui/FreeShippingBar";
+import { AutoApplyOfferBanner } from "@/components/ui/AutoApplyOfferBanner";
 import { Button } from "@/components/ui/Button";
 import { formatPrice } from "@/lib/utils";
 import { CheckoutCoupons } from "@/components/checkout/CheckoutCoupons";
@@ -86,11 +89,17 @@ export default function CartPage() {
   };
 
   const { country, config, loadCountries } = useCountryStore();
+  const { offers: autoOffers, loadOffers: loadAutoOffers } = useAutoOfferStore();
   React.useEffect(() => {
     loadCountries();
-  }, [loadCountries]);
+    loadAutoOffers();
+  }, [loadCountries, loadAutoOffers]);
   const subtotal = getSubtotal();
-  const discount = getDiscountTotal();
+  const manualDiscount = getDiscountTotal();
+  const autoOfferResult = resolveAutoApplyOffer(autoOffers, subtotal);
+  const autoDiscount = autoOfferResult.discountAmount;
+  const usingAutoOffer = autoOfferResult.appliedOffer !== null && autoDiscount >= manualDiscount && autoDiscount > 0;
+  const discount = Math.max(manualDiscount, autoDiscount);
   const shippingThreshold = config?.freeShippingThreshold ?? 0;
   const standardShippingFee = config?.standardShippingFee ?? 0;
   const shipping =
@@ -152,9 +161,10 @@ export default function CartPage() {
           </Link>
         </div>
 
-        {/* Free Shipping Progress Meter */}
-        <div className="mb-8">
+        {/* Free Shipping Progress Meter & Auto-Apply Offer */}
+        <div className="mb-8 space-y-3">
           <FreeShippingBar currentAmount={subtotal} isAr={isAr} />
+          <AutoApplyOfferBanner subtotal={subtotal} isAr={isAr} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
@@ -300,7 +310,11 @@ export default function CartPage() {
 
                 {discount > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>{isAr ? `الخصم (${coupon?.code})` : `Discount (${coupon?.code})`}</span>
+                    <span>
+                      {usingAutoOffer
+                        ? (isAr ? `عرض تلقائي (${autoOfferResult.appliedOffer?.code})` : `Auto-Applied Offer`)
+                        : (isAr ? `الخصم (${coupon?.code})` : `Discount (${coupon?.code})`)}
+                    </span>
                     <span>-{formatPrice(discount, country)}</span>
                   </div>
                 )}

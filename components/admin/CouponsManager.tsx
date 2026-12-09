@@ -18,6 +18,8 @@ import {
   Check,
   Loader2,
   SlidersHorizontal,
+  Zap,
+  PartyPopper,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
@@ -30,6 +32,7 @@ export interface CouponItem {
   usageLimit?: number | null;
   usedCount: number;
   isPublic: boolean;
+  autoApply: boolean;
   description: string;
   active: boolean;
 }
@@ -42,16 +45,17 @@ export function CouponsManager({
   const [coupons, setCoupons] = useState<CouponItem[]>(initialCoupons);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<CouponItem | null>(null);
-  const [filterTab, setFilterTab] = useState<"ALL" | "PUBLIC" | "SECRET">("ALL");
+  const [filterTab, setFilterTab] = useState<"ALL" | "AUTO_APPLY" | "PUBLIC" | "SECRET">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
   // New Coupon Form State
   const [code, setCode] = useState("");
   const [type, setType] = useState<"PERCENTAGE" | "FIXED_AMOUNT">("PERCENTAGE");
   const [value, setValue] = useState<number>(10);
-  const [minimumOrder, setMinimumOrder] = useState<number>(100);
+  const [minimumOrder, setMinimumOrder] = useState<number>(200);
   const [usageLimit, setUsageLimit] = useState<number>(500);
   const [isPublic, setIsPublic] = useState<boolean>(true);
+  const [autoApply, setAutoApply] = useState<boolean>(false);
   const [description, setDescription] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -62,6 +66,7 @@ export function CouponsManager({
   const [editMinimumOrder, setEditMinimumOrder] = useState<number | "">("");
   const [editUsageLimit, setEditUsageLimit] = useState<number | "">("");
   const [editIsPublic, setEditIsPublic] = useState<boolean>(true);
+  const [editAutoApply, setEditAutoApply] = useState<boolean>(false);
   const [editDescription, setEditDescription] = useState<string>("");
   const [editActive, setEditActive] = useState<boolean>(true);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -142,7 +147,7 @@ export function CouponsManager({
   // Create Coupon
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (!code.trim() && !autoApply) return;
 
     setIsSubmitting(true);
     setError("");
@@ -158,7 +163,8 @@ export function CouponsManager({
           value,
           minimumOrder,
           usageLimit,
-          isPublic,
+          isPublic: autoApply ? false : isPublic,
+          autoApply,
           description: description.trim(),
         }),
       });
@@ -179,6 +185,7 @@ export function CouponsManager({
           usageLimit: data.usageLimit ? Number(data.usageLimit) : null,
           usedCount: 0,
           isPublic: data.isPublic,
+          autoApply: Boolean(data.autoApply),
           description: data.description || "",
           active: true,
         },
@@ -187,13 +194,16 @@ export function CouponsManager({
 
       setCode("");
       setDescription("");
+      setAutoApply(false);
       setShowAddForm(false);
       setMessage(
-        isPublic
+        data.autoApply
+          ? `Auto-Apply Offer "${data.code}" created and active automatically when order criteria is met!`
+          : isPublic
           ? `Coupon ${data.code} created as a PUBLIC offer.`
           : `Coupon ${data.code} created as a SECRET hidden promo.`
       );
-      setTimeout(() => setMessage(""), 3500);
+      setTimeout(() => setMessage(""), 4000);
     } catch (err: any) {
       setError(err.message || "Failed to create coupon.");
     } finally {
@@ -210,6 +220,7 @@ export function CouponsManager({
     setEditMinimumOrder(c.minimumOrder ?? "");
     setEditUsageLimit(c.usageLimit ?? "");
     setEditIsPublic(c.isPublic);
+    setEditAutoApply(Boolean(c.autoApply));
     setEditDescription(c.description || "");
     setEditActive(c.active);
   };
@@ -231,7 +242,8 @@ export function CouponsManager({
           value: Number(editValue),
           minimumOrder: editMinimumOrder === "" ? null : Number(editMinimumOrder),
           usageLimit: editUsageLimit === "" ? null : Number(editUsageLimit),
-          isPublic: editIsPublic,
+          isPublic: editAutoApply ? false : editIsPublic,
+          autoApply: editAutoApply,
           description: editDescription.trim(),
           active: editActive,
         }),
@@ -250,7 +262,8 @@ export function CouponsManager({
                 value: Number(editValue),
                 minimumOrder: editMinimumOrder === "" ? null : Number(editMinimumOrder),
                 usageLimit: editUsageLimit === "" ? null : Number(editUsageLimit),
-                isPublic: editIsPublic,
+                isPublic: editAutoApply ? false : editIsPublic,
+                autoApply: editAutoApply,
                 description: editDescription.trim(),
                 active: editActive,
               }
@@ -259,7 +272,7 @@ export function CouponsManager({
       );
 
       setEditingCoupon(null);
-      setMessage(`Coupon "${editCode}" updated successfully!`);
+      setMessage(`Offer "${editCode}" updated successfully!`);
       setTimeout(() => setMessage(""), 3500);
     } catch (err: any) {
       alert(err.message || "Failed to update coupon.");
@@ -285,11 +298,17 @@ export function CouponsManager({
     }
   };
 
+  const autoApplyOffers = coupons.filter((c) => c.autoApply);
+  const autoApplyCount = autoApplyOffers.length;
+  const publicCount = coupons.filter((c) => !c.autoApply && c.isPublic).length;
+  const secretCount = coupons.filter((c) => !c.autoApply && !c.isPublic).length;
+
   // Filtered List
   const filteredCoupons = coupons.filter((c) => {
     // Filter tab
-    if (filterTab === "PUBLIC" && !c.isPublic) return false;
-    if (filterTab === "SECRET" && c.isPublic) return false;
+    if (filterTab === "AUTO_APPLY" && !c.autoApply) return false;
+    if (filterTab === "PUBLIC" && (c.autoApply || !c.isPublic)) return false;
+    if (filterTab === "SECRET" && (c.autoApply || c.isPublic)) return false;
 
     // Search query
     if (searchQuery.trim()) {
@@ -302,8 +321,15 @@ export function CouponsManager({
     return true;
   });
 
-  const publicCount = coupons.filter((c) => c.isPublic).length;
-  const secretCount = coupons.filter((c) => !c.isPublic).length;
+  const openCreateForm = (presetAutoApply: boolean) => {
+    setAutoApply(presetAutoApply);
+    setCode(presetAutoApply ? "AUTO200" : "");
+    setType("PERCENTAGE");
+    setValue(10);
+    setMinimumOrder(200);
+    setDescription(presetAutoApply ? "Automatic 10% off on orders above QAR 200" : "");
+    setShowAddForm(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -318,13 +344,30 @@ export function CouponsManager({
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="btn-primary h-10 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
-        >
-          <Plus size={15} />
-          <span>{showAddForm ? "Cancel" : "Create New Offer"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openCreateForm(true)}
+            className="h-10 px-4 rounded-[5px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+          >
+            <Zap size={14} />
+            <span>Create Auto-Apply Offer</span>
+          </button>
+
+          <button
+            onClick={() => {
+              if (showAddForm) {
+                setShowAddForm(false);
+              } else {
+                openCreateForm(false);
+              }
+            }}
+            className="btn-primary h-10 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+          >
+            <Plus size={15} />
+            <span>{showAddForm ? "Cancel" : "Create New Offer"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Notifications */}
@@ -342,28 +385,139 @@ export function CouponsManager({
         </div>
       )}
 
+      {/* Dedicated Auto-Apply Offer Section */}
+      <div className="bg-gradient-to-br from-[#fbf9f5] to-white rounded-[10px] border border-[#ecdec1] p-5 space-y-4 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#f0ece1] pb-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Zap size={16} className="text-emerald-600" />
+              <h2 className="text-sm font-extrabold text-[#1c1c1c]">
+                Auto-Apply Offers (No Coupon Code Needed)
+              </h2>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                {autoApplyOffers.filter((o) => o.active).length} Active
+              </span>
+            </div>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Automatically applies in Cart &amp; Checkout as soon as the minimum order amount is reached — with a progress tracker before unlocking and a party popper celebration once applied.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openCreateForm(true)}
+            className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1.5 shrink-0"
+          >
+            <Plus size={13} />
+            <span>Add Auto-Apply Offer</span>
+          </button>
+        </div>
+
+        {autoApplyOffers.length === 0 ? (
+          <div className="py-5 text-center text-xs text-neutral-500 bg-white rounded-md border border-dashed border-[#e5e5e5]">
+            No auto-apply offers configured yet. Click <strong>Add Auto-Apply Offer</strong> to automatically grant e.g. 10% off or QAR 20 off on orders above QAR 200.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {autoApplyOffers.map((offer) => (
+              <div
+                key={offer.id}
+                className={`p-4 rounded-lg border bg-white flex flex-col justify-between gap-3 transition-all ${
+                  offer.active ? "border-emerald-300 shadow-2xs" : "border-neutral-200 opacity-75"
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      <Zap size={10} />
+                      <span>AUTO-APPLY</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(offer)}
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer ${
+                        offer.active
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-neutral-100 text-neutral-500"
+                      }`}
+                    >
+                      {offer.active ? "Active" : "Paused"}
+                    </button>
+                  </div>
+                  <div className="text-base font-extrabold text-[#1c1c1c]">
+                    {offer.type === "PERCENTAGE" ? `${offer.value}% OFF` : `QAR ${offer.value} OFF`}
+                    <span className="text-xs font-semibold text-neutral-500 ml-1.5">
+                      {offer.minimumOrder ? `on orders ≥ QAR ${offer.minimumOrder}` : "on all orders"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 line-clamp-2">
+                    {offer.description || `Automatically applies ${offer.code}`}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-[11px]">
+                  <span className="font-mono text-neutral-500">
+                    {offer.code} • Used {offer.usedCount}/{offer.usageLimit || "∞"}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(offer)}
+                      className="btn-secondary h-7 px-2 text-[11px] font-semibold flex items-center gap-1"
+                    >
+                      <Edit3 size={11} />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(offer.id)}
+                      className="p-1 rounded text-neutral-400 hover:text-red-600 hover:bg-red-50"
+                      title="Delete Auto-Apply Offer"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Creation Modal/Form */}
       {showAddForm && (
         <form
           onSubmit={handleCreate}
           className="p-6 bg-white rounded-[8px] border border-[#b6713e]/40 shadow-xs space-y-4"
         >
-          <div className="flex items-center gap-2 pb-2 border-b border-neutral-100">
-            <Sparkles size={16} className="text-[#b6713e]" />
-            <h3 className="text-sm font-bold text-[#1c1c1c]">Create New Promo Offer</h3>
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-neutral-100">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-[#b6713e]" />
+              <h3 className="text-sm font-bold text-[#1c1c1c]">
+                {autoApply ? "Create Auto-Apply Offer" : "Create New Promo Offer"}
+              </h3>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer select-none px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">
+              <input
+                type="checkbox"
+                checked={autoApply}
+                onChange={(e) => setAutoApply(e.target.checked)}
+                className="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <Zap size={12} />
+              <span>Auto-Apply Automatically</span>
+            </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                Coupon Code *
+                {autoApply ? "Offer Reference Code *" : "Coupon Code *"}
               </label>
               <input
                 type="text"
-                required
+                required={!autoApply}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="e.g. LUXURY15"
+                placeholder={autoApply ? "e.g. AUTO200 (optional)" : "e.g. LUXURY15"}
                 className="w-full text-xs p-2.5 border border-[#e5e5e5] rounded-[5px] uppercase font-bold tracking-wider focus:outline-none focus:border-[#b6713e]"
               />
             </div>
@@ -510,6 +664,19 @@ export function CouponsManager({
 
           <button
             type="button"
+            onClick={() => setFilterTab("AUTO_APPLY")}
+            className={`px-3 py-1.5 rounded transition-all flex items-center gap-1.5 cursor-pointer ${
+              filterTab === "AUTO_APPLY"
+                ? "bg-white text-emerald-800 shadow-2xs font-bold"
+                : "text-neutral-600 hover:text-emerald-800"
+            }`}
+          >
+            <Zap size={12} className="text-emerald-600" />
+            <span>Auto-Apply ({autoApplyCount})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setFilterTab("PUBLIC")}
             className={`px-3 py-1.5 rounded transition-all flex items-center gap-1.5 cursor-pointer ${
               filterTab === "PUBLIC"
@@ -578,10 +745,19 @@ export function CouponsManager({
                   {/* Code */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2">
-                      <Tag size={14} className="text-[#b6713e] shrink-0" />
+                      {c.autoApply ? (
+                        <Zap size={14} className="text-emerald-600 shrink-0" />
+                      ) : (
+                        <Tag size={14} className="text-[#b6713e] shrink-0" />
+                      )}
                       <span className="font-mono font-bold text-sm text-[#1c1c1c]">
                         {c.code}
                       </span>
+                      {c.autoApply && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          AUTO
+                        </span>
+                      )}
                     </div>
                   </td>
 
@@ -793,6 +969,35 @@ export function CouponsManager({
                   className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded"
                 />
               </div>
+            </div>
+
+            {/* Auto-Apply Toggle Inside Edit Modal */}
+            <div className="p-3 bg-emerald-50/70 rounded-lg border border-emerald-200 flex items-center justify-between">
+              <div>
+                <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                  <Zap size={13} className="text-emerald-600" />
+                  <span>Auto-Apply Offer (No Code Needed)</span>
+                </span>
+                <span className="block text-[11px] text-emerald-800/80">
+                  Automatically grants this discount in cart &amp; checkout when minimum order is met
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={editAutoApply}
+                onClick={() => setEditAutoApply(!editAutoApply)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  editAutoApply ? "bg-emerald-600" : "bg-neutral-400"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    editAutoApply ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
             </div>
 
             {/* Visibility Toggle Inside Edit Modal */}

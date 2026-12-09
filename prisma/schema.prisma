@@ -459,6 +459,7 @@ model Coupon {
   expiresAt       DateTime?
   description     String?
   isPublic        Boolean      @default(true)
+  autoApply       Boolean      @default(false)
   active          Boolean      @default(true)
   createdAt       DateTime     @default(now())
 }
