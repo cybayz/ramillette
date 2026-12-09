@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "dark" | "outline" | "ghost";
+  variant?: "primary" | "secondary" | "dark" | "outline" | "ghost" | "green";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
 }
@@ -34,6 +34,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         "border border-[#1c1c1c] text-[#1c1c1c] hover:bg-[#1c1c1c] hover:text-white transition-colors duration-200",
       ghost:
         "text-[#1c1c1c] hover:bg-neutral-100 transition-colors duration-200",
+      green:
+        "bg-[#16a34a] hover:bg-[#15803d] text-white border border-[#15803d] transition-all duration-200",
     };
 
     return (

@@ -1592,17 +1592,19 @@ export default function CheckoutPage() {
               )}
 
               {/* Submit Action */}
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isSubmitting}
-                className="w-full h-14 text-base font-bold shadow-lg shadow-[#b6713e]/20"
-              >
-                {orderType === "PICKUP"
-                  ? (isAr ? `تأكيد طلب الاستلام من الفرع • ${formatPrice(finalTotal, country)}` : `Confirm Boutique Pickup • ${formatPrice(finalTotal, country)}`)
-                  : (isAr ? `إتمام الطلب للتوصيل • ${formatPrice(finalTotal, country)}` : `Complete Order • ${formatPrice(finalTotal, country)}`)}
-              </Button>
+              <div className="flex justify-center sm:block">
+                <Button
+                  type="submit"
+                  variant="green"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  className="w-3/4 sm:w-full h-12 text-sm sm:text-base font-bold rounded-[8px] shadow-md shadow-emerald-700/20"
+                >
+                  {orderType === "PICKUP"
+                    ? (isAr ? `تأكيد طلب الاستلام من الفرع • ${formatPrice(finalTotal, country)}` : `Confirm Boutique Pickup • ${formatPrice(finalTotal, country)}`)
+                    : (isAr ? `إتمام الطلب للتوصيل • ${formatPrice(finalTotal, country)}` : `Complete Order • ${formatPrice(finalTotal, country)}`)}
+                </Button>
+              </div>
             </form>
           </div>
 
