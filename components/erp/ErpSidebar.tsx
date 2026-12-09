@@ -19,6 +19,7 @@ import {
   LogOut,
   Receipt,
   History,
+  Globe,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account/LogoutButton";
 
@@ -68,6 +69,12 @@ export function ErpSidebar({
           label: "Online Fulfillment",
           href: "/erp/orders",
           icon: PackageCheck,
+          permission: "orders:view",
+        },
+        {
+          label: "Website Orders",
+          href: "/erp/website-orders",
+          icon: Globe,
           permission: "orders:view",
         },
       ],

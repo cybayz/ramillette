@@ -46,7 +46,10 @@ export interface AdminOrderItem {
 export interface AdminOrder {
   id: string;
   orderNumber: string;
+  channel?: string;
   orderType?: "DELIVERY" | "PICKUP";
+  assignedStoreName?: string | null;
+  assignedStoreCode?: string | null;
   pickupStoreId?: string | null;
   pickupStoreName?: string | null;
   pickupStoreAddress?: string | null;
@@ -92,6 +95,7 @@ export interface AdminOrder {
 interface OrdersTableProps {
   initialOrders: AdminOrder[];
   availableCountries?: Array<{ code: string; name: string; flag: string }>;
+  sourceMode?: "WEBSITE" | "POS" | "ALL";
 }
 
 export function OrdersTable({
@@ -101,6 +105,7 @@ export function OrdersTable({
     { code: "AE", name: "UAE", flag: "🇦🇪" },
     { code: "BH", name: "Bahrain", flag: "🇧🇭" },
   ],
+  sourceMode = "ALL",
 }: OrdersTableProps) {
   const [orders, setOrders] = useState(initialOrders);
   const [query, setQuery] = useState("");
@@ -429,7 +434,17 @@ export function OrdersTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f0ece1]">
-            {filtered.map((order) => {
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-neutral-400 text-xs">
+                  {sourceMode === "POS"
+                    ? "No POS orders found matching your filters."
+                    : sourceMode === "WEBSITE"
+                    ? "No website orders found matching your filters."
+                    : "No orders found matching your filters."}
+                </td>
+              </tr>
+            ) : filtered.map((order) => {
               const isUpdating = updatingId === order.id;
 
               return (
@@ -488,7 +503,17 @@ export function OrdersTable({
 
                   {/* Type / City */}
                   <td className="py-3.5 px-3">
-                    {order.orderType === "PICKUP" ? (
+                    {sourceMode === "POS" ? (
+                      <div className="space-y-0.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#faedcd]/70 text-[#8c4c1d] border border-[#ecdec1] text-[10px] font-bold">
+                          <Store size={10} className="text-[#b6713e]" />
+                          <span>{order.channel === "WHATSAPP" ? "WhatsApp POS" : "In-Store POS"}</span>
+                        </span>
+                        <span className="text-neutral-600 font-medium text-[11px] block truncate max-w-[150px]">
+                          {order.assignedStoreName || order.pickupStoreName || order.city || "Boutique Register"}
+                        </span>
+                      </div>
+                    ) : order.orderType === "PICKUP" ? (
                       <div className="space-y-0.5">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">
                           <Store size={10} className="text-[#b6713e]" />

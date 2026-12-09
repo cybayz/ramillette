@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getErpUser, getActiveErpStore, canFulfillOrders } from "@/lib/erp/context";
+import { WEBSITE_ORDER_WHERE } from "@/lib/orders/orderSource";
 
 export async function GET(request: Request) {
   try {
@@ -18,9 +19,9 @@ export async function GET(request: Request) {
     const stage = searchParams.get("stage") || "all";
     const storeId = storeContext.store.id;
 
-    // Filter by store assignment or country fulfillment pool
+    // Filter by store assignment or country fulfillment pool (website-placed orders only)
     const whereClause: any = {
-      channel: "ONLINE",
+      ...WEBSITE_ORDER_WHERE,
       OR: [
         { assignedStoreId: storeId },
         {
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
     const counts = {
       newCount: await prisma.order.count({
         where: {
-          channel: "ONLINE",
+          ...WEBSITE_ORDER_WHERE,
           assignedStoreId: storeId,
           fulfillmentStatus: "UNFULFILLED",
           status: { in: ["PENDING", "CONFIRMED"] },
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
       }),
       pickingCount: await prisma.order.count({
         where: {
-          channel: "ONLINE",
+          ...WEBSITE_ORDER_WHERE,
           assignedStoreId: storeId,
           status: "PROCESSING",
           pickedAt: null,
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
       }),
       packingCount: await prisma.order.count({
         where: {
-          channel: "ONLINE",
+          ...WEBSITE_ORDER_WHERE,
           assignedStoreId: storeId,
           status: "PROCESSING",
           pickedAt: { not: null },
@@ -87,7 +88,7 @@ export async function GET(request: Request) {
       }),
       readyToShipCount: await prisma.order.count({
         where: {
-          channel: "ONLINE",
+          ...WEBSITE_ORDER_WHERE,
           assignedStoreId: storeId,
           status: "PROCESSING",
           packedAt: { not: null },
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
       }),
       shippedTodayCount: await prisma.order.count({
         where: {
-          channel: "ONLINE",
+          ...WEBSITE_ORDER_WHERE,
           assignedStoreId: storeId,
           status: { in: ["SHIPPED", "DELIVERED"] },
           shippedAt: {

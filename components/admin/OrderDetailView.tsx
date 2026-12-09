@@ -34,9 +34,10 @@ import { InvoiceOrderData, generateWhatsAppInvoiceUrl } from "@/lib/admin/invoic
 
 interface OrderDetailViewProps {
   initialOrder: InvoiceOrderData;
+  isPosOrder?: boolean;
 }
 
-export function OrderDetailView({ initialOrder }: OrderDetailViewProps) {
+export function OrderDetailView({ initialOrder, isPosOrder = false }: OrderDetailViewProps) {
   const [order, setOrder] = useState<InvoiceOrderData>(initialOrder);
 
   // Admin notes state
@@ -206,9 +207,12 @@ export function OrderDetailView({ initialOrder }: OrderDetailViewProps) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#e5e5e5]">
         <div>
           <div className="flex items-center gap-2 text-xs text-neutral-500 mb-1">
-            <Link href="/admin/orders" className="hover:text-[#1c1c1c] flex items-center gap-1">
+            <Link
+              href={isPosOrder ? "/admin/pos-orders" : "/admin/orders"}
+              className="hover:text-[#1c1c1c] flex items-center gap-1"
+            >
               <ArrowLeft size={13} />
-              <span>All Orders</span>
+              <span>{isPosOrder ? "POS Orders" : "Website Orders"}</span>
             </Link>
             <span>/</span>
             <span className="font-mono text-neutral-700 font-bold">#{order.orderNumber}</span>

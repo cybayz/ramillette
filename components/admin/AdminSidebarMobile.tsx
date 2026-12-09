@@ -18,6 +18,7 @@ import {
   History,
   Coins,
   Sparkles,
+  Receipt,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account/LogoutButton";
 
@@ -26,7 +27,8 @@ const adminNav = [
   { label: "Store ERP & POS", href: "/erp", icon: Store },
   { label: "Products & Stock", href: "/admin/products", icon: Package },
   { label: "Product Suggestions", href: "/admin/suggestions", icon: Sparkles },
-  { label: "Orders & Delivery", href: "/admin/orders", icon: ShoppingBag },
+  { label: "Website Orders & Delivery", href: "/admin/orders", icon: ShoppingBag },
+  { label: "POS Orders & Delivery", href: "/admin/pos-orders", icon: Receipt },
   { label: "Countries & Markets", href: "/admin/countries", icon: Globe },
   { label: "Gift Packaging", href: "/admin/gift-wrap", icon: Gift },
   { label: "Coupons & Promos", href: "/admin/coupons", icon: Tag },

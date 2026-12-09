@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/db/prisma";
 import { OrderDetailView } from "@/components/admin/OrderDetailView";
 import { InvoiceOrderData } from "@/lib/admin/invoiceUtils";
+import { isPosOrderRecord } from "@/lib/orders/orderSource";
 
 interface OrderPageProps {
   params: Promise<{ id: string }>;
@@ -18,6 +19,7 @@ export default async function AdminOrderDetailPage({ params }: OrderPageProps) {
     include: {
       items: true,
       pickupStore: true,
+      _count: { select: { posPayments: true } },
     },
   });
 
@@ -100,5 +102,11 @@ export default async function AdminOrderDetailPage({ params }: OrderPageProps) {
     })),
   };
 
-  return <OrderDetailView initialOrder={order} />;
+  const isPosOrder = isPosOrderRecord({
+    orderNumber: orderRaw.orderNumber,
+    channel: orderRaw.channel,
+    posPaymentsCount: orderRaw._count.posPayments,
+  });
+
+  return <OrderDetailView initialOrder={order} isPosOrder={isPosOrder} />;
 }
