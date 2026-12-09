@@ -154,9 +154,9 @@ export default function CartPage() {
 
           <Link
             href={isAr ? "/ar/shop" : "/shop"}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b6713e] hover:text-[#8f4f22] bg-[#faedcd]/20 hover:bg-[#faedcd]/40 px-3.5 py-2 rounded-[5px] border border-[#ecdac1] transition-all"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#b6713e] hover:bg-[#9c5e31] px-4 py-2 rounded-full shadow-sm active:scale-95 transition-all"
           >
-            <Plus size={14} />
+            <Plus size={14} strokeWidth={2.5} />
             <span>{isAr ? "إضافة المزيد من المنتجات" : "Add More Items"}</span>
           </Link>
         </div>
@@ -260,10 +260,10 @@ export default function CartPage() {
             <div className="flex items-center justify-between pt-1">
               <Link
                 href={isAr ? "/ar/shop" : "/shop"}
-                className="inline-flex items-center gap-2 text-xs font-bold text-[#b6713e] hover:text-[#8f4f22] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#b6713e] hover:bg-[#9c5e31] px-4 py-2 rounded-full shadow-sm active:scale-95 transition-all"
               >
-                <Plus size={15} />
-                <span>{isAr ? "إضافة المزيد من المنتجات إلى السلة" : "Continue Shopping / Add More Items"}</span>
+                <Plus size={14} strokeWidth={2.5} />
+                <span>{isAr ? "إضافة المزيد من المنتجات إلى السلة" : "Add More Items"}</span>
               </Link>
             </div>
 

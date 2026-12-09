@@ -233,16 +233,16 @@ export function CartDrawer() {
         ) : (
           <div className="space-y-3.5 pb-2">
             {/* Header subline with quick Add More Items action */}
-            <div className="flex items-center justify-between pb-2 border-b border-[#f0ebe1] text-xs shrink-0">
-              <span className="text-neutral-500 font-medium">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#f0ebe1] text-xs shrink-0">
+              <span className="text-neutral-600 font-semibold">
                 {totalCount} {totalCount === 1 ? (isAr ? "عطر في السلة" : "item in bag") : (isAr ? "عطور في السلة" : "items in bag")}
               </span>
               <Link
                 href={isAr ? "/ar/shop" : "/shop"}
                 onClick={closeCart}
-                className="text-xs font-bold text-[#b6713e] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#b6713e] hover:bg-[#9c5e31] text-white text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
               >
-                <Plus size={13} />
+                <Plus size={14} strokeWidth={2.5} />
                 <span>{isAr ? "إضافة المزيد" : "Add More"}</span>
               </Link>
             </div>
