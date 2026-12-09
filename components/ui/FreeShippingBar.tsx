@@ -3,7 +3,7 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import { formatPrice } from "@/lib/utils";
-import { CheckCircle2, Truck } from "lucide-react";
+import { Truck } from "lucide-react";
 import { useCountryStore } from "@/lib/store/useCountryStore";
 
 interface FreeShippingBarProps {
@@ -37,41 +37,73 @@ export function FreeShippingBar({
 
   const countryLabel = isArabic ? (config.nameAr || config.name) : config.name;
 
-  return (
-    <div className={`w-full bg-[#fbf9f5] p-3 rounded-[5px] border border-[#ecdec1] ${className || ""}`}>
-      <div className="flex items-center gap-2 mb-1.5 text-xs text-[#1c1c1c]">
-        {isFree ? (
-          <>
-            <CheckCircle2 size={16} className="text-[#0d9d00] shrink-0" />
-            <span className="font-semibold text-[#0d9d00]">
+  if (isFree) {
+    return (
+      <div
+        className={`w-full rounded-[6px] border border-emerald-300 bg-gradient-to-r from-emerald-50 via-[#f2fbf5] to-[#faedcd]/50 p-3 shadow-2xs ${
+          className || ""
+        }`}
+      >
+        <div className="flex items-start gap-2.5 text-xs">
+          <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Truck size={15} />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="font-extrabold text-emerald-900">
+                {isArabic
+                  ? `أنت مؤهل للحصول على توصيل مجاني في ${countryLabel}!`
+                  : `You qualify for Free Delivery across ${countryLabel}!`}
+              </span>
+              <span className="font-mono font-extrabold text-emerald-700">
+                {isArabic ? "مجاناً" : "FREE"}
+              </span>
+            </div>
+
+            <p className="text-[11px] text-emerald-800/90 mt-0.5">
               {isArabic
-                ? `تهانينا! أنت مؤهل للحصول على توصيل مجاني في ${countryLabel}!`
-                : `You qualify for Free Delivery across ${countryLabel}!`}
-            </span>
-          </>
-        ) : (
-          <>
-            <Truck size={16} className="text-[#b6713e] shrink-0" />
-            <span>
-              {isArabic ? (
-                <>
-                  أضف <strong className="text-[#b6713e]">{formatPrice(remaining, country)}</strong> إضافية للحصول على{" "}
-                  <strong>توصيل مجاني</strong>!
-                </>
-              ) : (
-                <>
-                  Add <strong className="text-[#b6713e]">{formatPrice(remaining, country)}</strong> more to get{" "}
-                  <strong>FREE DELIVERY</strong>!
-                </>
-              )}
-            </span>
-          </>
-        )}
+                ? "تم تفعيل التوصيل السريع المجاني على طلبك."
+                : "Complimentary express delivery unlocked on your order."}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`w-full bg-[#fbf9f5] p-3 rounded-[6px] border border-[#ecdec1] ${
+        className || ""
+      }`}
+    >
+      <div className="flex items-center gap-2 mb-1.5 text-xs text-[#1c1c1c]">
+        <Truck size={15} className="text-[#b6713e] shrink-0" />
+        <span>
+          {isArabic ? (
+            <>
+              أضف{" "}
+              <strong className="text-[#b6713e]">
+                {formatPrice(remaining, country)}
+              </strong>{" "}
+              إضافية للحصول على <strong>توصيل مجاني</strong>!
+            </>
+          ) : (
+            <>
+              Add{" "}
+              <strong className="text-[#b6713e]">
+                {formatPrice(remaining, country)}
+              </strong>{" "}
+              more to get <strong>FREE DELIVERY</strong>!
+            </>
+          )}
+        </span>
       </div>
 
       <div className="w-full bg-[#e5e5e5] h-2 rounded-full overflow-hidden">
         <div
-          className={`${isFree ? "bg-[#0d9d00]" : "bg-[#b6713e]"} h-full rounded-full transition-all duration-500 ease-out`}
+          className="bg-[#b6713e] h-full rounded-full transition-all duration-500 ease-out"
           style={{ width: `${percentage}%` }}
         />
       </div>

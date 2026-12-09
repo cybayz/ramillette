@@ -240,7 +240,7 @@ export function CartDrawer() {
               <Link
                 href={isAr ? "/ar/shop" : "/shop"}
                 onClick={closeCart}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#b6713e] hover:bg-[#9c5e31] text-white text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer"
               >
                 <Plus size={14} strokeWidth={2.5} />
                 <span>{isAr ? "إضافة المزيد" : "Add More"}</span>
