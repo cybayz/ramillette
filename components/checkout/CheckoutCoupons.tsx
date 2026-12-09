@@ -61,6 +61,20 @@ export function CheckoutCoupons() {
     };
   }, []);
 
+  // Re-validate minimum order requirement if cart quantity changes on checkout
+  useEffect(() => {
+    if (!coupon || publicOffers.length === 0) return;
+    const matched = publicOffers.find(
+      (o) => o.code.toUpperCase() === coupon.code.toUpperCase()
+    );
+    if (matched?.minimumOrder && subtotal < matched.minimumOrder) {
+      removeCoupon();
+      setErrorMsg(
+        `Coupon ${coupon.code} removed because subtotal dropped below ${formatPrice(matched.minimumOrder, country)}.`
+      );
+    }
+  }, [subtotal, coupon, publicOffers, country, removeCoupon]);
+
   // Apply Coupon Handler
   const handleApplyCode = async (codeToApply: string) => {
     if (!codeToApply || !codeToApply.trim()) return;

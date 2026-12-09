@@ -8,6 +8,7 @@ import { useCartStore } from "@/lib/store/useCartStore";
 import { useCountryStore } from "@/lib/store/useCountryStore";
 import { resolvePaymentMethods, COUNTRIES, CountryCode, GiftWrapOption } from "@/lib/country/config";
 import { Button } from "@/components/ui/Button";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { formatPrice } from "@/lib/utils";
 import { CheckoutCoupons } from "@/components/checkout/CheckoutCoupons";
 import { CheckoutLoyaltyRewards } from "@/components/checkout/CheckoutLoyaltyRewards";
@@ -36,6 +37,7 @@ import {
   Navigation,
   Coins,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 
 interface SavedAddress {
@@ -84,6 +86,8 @@ export default function CheckoutPage() {
   const {
     items,
     clearCart,
+    updateQuantity,
+    removeItem,
     getSubtotal,
     getDiscountTotal,
     coupon,
@@ -1635,14 +1639,29 @@ export default function CheckoutPage() {
                       </p>
                       {item.variantName && (
                         <p className="text-[11px] text-neutral-500">
-                          Size: {item.variantName}
+                          {isAr ? `الحجم: ${item.variantName}` : `Size: ${item.variantName}`}
                         </p>
                       )}
-                      <p className="text-[11px] text-neutral-400">
-                        Qty: {item.quantity}
-                      </p>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <QuantityStepper
+                          size="sm"
+                          quantity={item.quantity}
+                          onIncrease={() => updateQuantity(item.id, item.quantity + 1)}
+                          onDecrease={() => updateQuantity(item.id, item.quantity - 1)}
+                          max={item.maxStock}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          className="p-1 text-neutral-400 hover:text-red-600 transition-colors cursor-pointer"
+                          title={isAr ? "إزالة" : "Remove item"}
+                          aria-label={isAr ? "إزالة" : "Remove item"}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="text-xs font-bold text-[#1c1c1c]">
+                    <div className="text-xs font-bold text-[#1c1c1c] shrink-0">
                       {formatPrice(item.price * item.quantity, country)}
                     </div>
                   </div>
