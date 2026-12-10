@@ -368,9 +368,11 @@ model Order {
   pickupCode        String?
   pickedUpAt        DateTime?
   idempotencyKey    String?           @unique
-  acceptedAt        DateTime?
-  pickedAt          DateTime?
-  packedAt          DateTime?
+  acceptedAt          DateTime?
+  pickedAt            DateTime?
+  packedAt            DateTime?
+  inventoryReservedAt DateTime?
+  inventoryDeductedAt DateTime?
   customerName      String
   customerEmail     String
   customerPhone     String
@@ -564,7 +566,9 @@ model Store {
   currency            String                 @default("QAR")
   isFulfillmentCenter Boolean                @default(true)
   priority            Int                    @default(0)
+  serviceAreas        String?                @db.Text // Comma/JSON list of cities or zones covered by this branch
   active              Boolean                @default(true)
+  deletedAt           DateTime?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
   inventory           StoreInventory[]

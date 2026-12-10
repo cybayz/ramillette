@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { getErpUser } from "@/lib/erp/context";
+import { getErpUser, hasPermission } from "@/lib/erp/context";
 import { Role } from "@prisma/client";
 
 export async function GET() {
@@ -21,8 +21,13 @@ export async function GET() {
         orderBy: [{ countryCode: "asc" }, { name: "asc" }],
       }),
       prisma.store.findMany({
-        include: { region: true, country: true },
-        orderBy: { code: "asc" },
+        where: { deletedAt: null },
+        include: {
+          region: true,
+          country: true,
+          _count: { select: { orders: true, pickupOrders: true } },
+        },
+        orderBy: [{ countryCode: "asc" }, { priority: "desc" }, { code: "asc" }],
       }),
     ]);
 
@@ -46,11 +51,20 @@ export async function GET() {
         id: s.id,
         code: s.code,
         name: s.name,
+        nameAr: s.nameAr,
         countryCode: s.countryCode,
+        countryName: s.country.name,
         regionName: s.region.name,
-        currency: s.currency,
+        address: s.address,
+        email: s.email,
         phone: s.phone,
+        currency: s.currency,
+        taxRate: s.taxRate !== null ? Number(s.taxRate) : Number(s.country.taxRate),
+        serviceAreas: s.serviceAreas || "",
+        priority: s.priority,
+        isFulfillmentCenter: s.isFulfillmentCenter,
         active: s.active,
+        ordersCount: s._count.orders + s._count.pickupOrders,
       })),
     });
   } catch (error) {
@@ -62,8 +76,16 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || user.role !== Role.SUPER_ADMIN && user.role !== Role.ADMIN) {
-      return NextResponse.json({ error: "Unauthorized: Super Admin permissions required to create stores" }, { status: 403 });
+    if (
+      !user ||
+      (user.role !== Role.SUPER_ADMIN &&
+        user.role !== Role.ADMIN &&
+        !hasPermission(user, "setup:manage"))
+    ) {
+      return NextResponse.json(
+        { error: "Unauthorized: Admin permissions required to create stores" },
+        { status: 403 }
+      );
     }
 
     const body = await request.json();
@@ -78,12 +100,16 @@ export async function POST(request: Request) {
       email,
       currency,
       taxRate,
+      serviceAreas,
       isFulfillmentCenter = true,
       priority = 5,
     } = body;
 
     if (!countryCode || !regionName || !storeName || !storeCode) {
-      return NextResponse.json({ error: "Country, Region, Store Name, and Store Code are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Country, Region, Store Name, and Store Code are required" },
+        { status: 400 }
+      );
     }
 
     // 1. Ensure Region exists under Country
@@ -115,7 +141,10 @@ export async function POST(request: Request) {
         address: address?.trim() || null,
         phone: phone?.trim() || null,
         email: email?.trim() || null,
-        currency: currency?.trim().toUpperCase() || (countryCode === "AE" ? "AED" : countryCode === "BH" ? "BHD" : "QAR"),
+        serviceAreas: serviceAreas?.trim() || regionName.trim(),
+        currency:
+          currency?.trim().toUpperCase() ||
+          (countryCode === "AE" ? "AED" : countryCode === "BH" ? "BHD" : "QAR"),
         taxRate: taxRate !== undefined ? Number(taxRate) : null,
         isFulfillmentCenter: Boolean(isFulfillmentCenter),
         priority: Number(priority) || 5,
@@ -129,10 +158,19 @@ export async function POST(request: Request) {
       include: { variants: true },
     });
 
+    const invRows: Array<{
+      storeId: string;
+      productId: string;
+      variantId: string | null;
+      quantity: number;
+      reservedQuantity: number;
+      availableQuantity: number;
+      lowStockThreshold: number;
+    }> = [];
+
     for (const p of products) {
-      // Base product inventory
-      await prisma.storeInventory.create({
-        data: {
+      if (p.variants.length === 0) {
+        invRows.push({
           storeId: createdStore.id,
           productId: p.id,
           variantId: null,
@@ -140,13 +178,10 @@ export async function POST(request: Request) {
           reservedQuantity: 0,
           availableQuantity: 20,
           lowStockThreshold: 5,
-        },
-      });
-
-      // Variant inventory
-      for (const v of p.variants) {
-        await prisma.storeInventory.create({
-          data: {
+        });
+      } else {
+        for (const v of p.variants) {
+          invRows.push({
             storeId: createdStore.id,
             productId: p.id,
             variantId: v.id,
@@ -154,9 +189,17 @@ export async function POST(request: Request) {
             reservedQuantity: 0,
             availableQuantity: 15,
             lowStockThreshold: 5,
-          },
-        });
+          });
+        }
       }
+    }
+
+    const CHUNK = 200;
+    for (let i = 0; i < invRows.length; i += CHUNK) {
+      await prisma.storeInventory.createMany({
+        data: invRows.slice(i, i + CHUNK),
+        skipDuplicates: true,
+      });
     }
 
     return NextResponse.json({
@@ -167,8 +210,14 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error("Store initialization error:", error);
     if (error.code === "P2002") {
-      return NextResponse.json({ error: "A store with this store code already exists" }, { status: 400 });
+      return NextResponse.json(
+        { error: "A store with this store code already exists" },
+        { status: 400 }
+      );
     }
-    return NextResponse.json({ error: error?.message || "Failed to initialize store" }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || "Failed to initialize store" },
+      { status: 500 }
+    );
   }
 }

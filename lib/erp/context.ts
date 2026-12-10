@@ -161,16 +161,16 @@ export async function getActiveErpStore() {
 
   // 1. Try selected store from cookie
   if (selectedStoreId) {
-    store = await prisma.store.findUnique({
-      where: { id: selectedStoreId, active: true },
+    store = await prisma.store.findFirst({
+      where: { id: selectedStoreId, active: true, deletedAt: null },
       include: { region: true, country: true },
     });
   }
 
   // 2. Fall back to user's assignedStore
   if (!store && user.assignedStoreId) {
-    store = await prisma.store.findUnique({
-      where: { id: user.assignedStoreId, active: true },
+    store = await prisma.store.findFirst({
+      where: { id: user.assignedStoreId, active: true, deletedAt: null },
       include: { region: true, country: true },
     });
   }
@@ -178,7 +178,7 @@ export async function getActiveErpStore() {
   // 3. Fall back to first available active store
   if (!store) {
     store = await prisma.store.findFirst({
-      where: { active: true },
+      where: { active: true, deletedAt: null },
       include: { region: true, country: true },
       orderBy: { priority: "desc" },
     });

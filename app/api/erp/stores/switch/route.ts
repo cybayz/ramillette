@@ -15,8 +15,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Store ID is required" }, { status: 400 });
     }
 
-    const store = await prisma.store.findUnique({
-      where: { id: storeId, active: true },
+    const store = await prisma.store.findFirst({
+      where: { id: storeId, active: true, deletedAt: null },
       include: { region: true, country: true },
     });
 

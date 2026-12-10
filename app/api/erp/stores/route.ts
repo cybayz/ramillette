@@ -12,7 +12,7 @@ export async function GET() {
     const [activeStoreData, stores] = await Promise.all([
       getActiveErpStore(),
       prisma.store.findMany({
-        where: { active: true },
+        where: { active: true, deletedAt: null },
         include: {
           region: true,
           country: true,

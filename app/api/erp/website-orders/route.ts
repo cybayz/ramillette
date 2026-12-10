@@ -104,6 +104,8 @@ export async function GET(request: Request) {
         pickupCode: o.pickupCode,
         carrierName: o.carrierName,
         trackingNumber: o.trackingNumber,
+        acceptedAt: o.acceptedAt ? o.acceptedAt.toISOString() : null,
+        inventoryDeductedAt: o.inventoryDeductedAt ? o.inventoryDeductedAt.toISOString() : null,
         isGift: o.isGift,
         giftMessage: o.giftMessage,
         hasGiftWrap: o.hasGiftWrap,

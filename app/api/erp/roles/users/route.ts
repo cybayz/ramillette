@@ -25,7 +25,7 @@ export async function GET() {
         orderBy: { createdAt: "asc" },
       }),
       prisma.store.findMany({
-        where: { active: true },
+        where: { active: true, deletedAt: null },
         select: { id: true, name: true, code: true, countryCode: true },
         orderBy: [{ countryCode: "asc" }, { name: "asc" }],
       }),

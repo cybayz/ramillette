@@ -13,6 +13,7 @@ export async function POST(req: Request) {
       where: {
         countryCode: normalizedCountry,
         active: true,
+        deletedAt: null,
       },
       include: {
         region: true,
@@ -140,6 +141,7 @@ export async function GET(req: Request) {
       where: {
         countryCode: country.toUpperCase(),
         active: true,
+        deletedAt: null,
       },
       include: {
         region: true,

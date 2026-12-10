@@ -141,6 +141,96 @@ export async function releaseStockReservation(
 }
 
 /**
+ * Deducts physical stock when an online order is accepted.
+ * If stock was already reserved during checkout (`wasReserved = true`), converts that reservation
+ * into a physical deduction without reducing availableQuantity twice.
+ * Otherwise deducts both physical quantity and availableQuantity atomically.
+ */
+export async function deductStockForOrderAcceptance(
+  params: StockMutationParams & { wasReserved: boolean },
+  tx: Prisma.TransactionClient = prisma
+) {
+  const { storeId, productId, variantId, quantity, referenceId, performedById, reason, wasReserved } = params;
+
+  const inv = await getOrCreateStoreInventory(storeId, productId, variantId, tx);
+
+  const releaseReserved = wasReserved ? Math.min(Math.max(0, inv.reservedQuantity), quantity) : 0;
+  const directAvailDeduction = quantity - releaseReserved;
+
+  const updated = await tx.storeInventory.update({
+    where: { id: inv.id },
+    data: {
+      quantity: { decrement: quantity },
+      ...(releaseReserved > 0 ? { reservedQuantity: { decrement: releaseReserved } } : {}),
+      ...(directAvailDeduction > 0 ? { availableQuantity: { decrement: directAvailDeduction } } : {}),
+    },
+  });
+
+  await tx.inventoryTransaction.create({
+    data: {
+      storeId,
+      productId,
+      variantId: variantId || null,
+      type: InventoryTransactionType.ONLINE_ORDER,
+      quantity: -quantity,
+      previousQuantity: inv.quantity,
+      newQuantity: inv.quantity - quantity,
+      referenceType: "ORDER",
+      referenceId: referenceId || null,
+      performedById: performedById || null,
+      reason: reason || `Accepted & deducted stock for online order #${referenceId || "N/A"}`,
+    },
+  });
+
+  return updated;
+}
+
+/**
+ * Restores physical stock or releases reservation when an online order is cancelled.
+ */
+export async function restoreStockForCancelledOrder(
+  params: StockMutationParams & { wasDeducted: boolean; wasReserved: boolean },
+  tx: Prisma.TransactionClient = prisma
+) {
+  const { storeId, productId, variantId, quantity, referenceId, performedById, reason, wasDeducted, wasReserved } = params;
+
+  if (wasDeducted) {
+    const inv = await getOrCreateStoreInventory(storeId, productId, variantId, tx);
+    const updated = await tx.storeInventory.update({
+      where: { id: inv.id },
+      data: {
+        quantity: { increment: quantity },
+        availableQuantity: { increment: quantity },
+      },
+    });
+
+    await tx.inventoryTransaction.create({
+      data: {
+        storeId,
+        productId,
+        variantId: variantId || null,
+        type: InventoryTransactionType.ONLINE_ORDER_CANCELLED,
+        quantity,
+        previousQuantity: inv.quantity,
+        newQuantity: inv.quantity + quantity,
+        referenceType: "ORDER",
+        referenceId: referenceId || null,
+        performedById: performedById || null,
+        reason: reason || `Restored ${quantity} units from cancelled order #${referenceId || "N/A"}`,
+      },
+    });
+
+    return updated;
+  }
+
+  if (wasReserved) {
+    return releaseStockReservation(params, tx);
+  }
+
+  return getOrCreateStoreInventory(storeId, productId, variantId, tx);
+}
+
+/**
  * Fulfills an order upon shipment:
  * Converts reserved quantity into a permanent physical deduction.
  */
@@ -300,15 +390,17 @@ export async function adjustStock(
 export async function findOptimalFulfillmentStore(params: {
   countryCode: string;
   cityName?: string | null;
+  areaName?: string | null;
   items: StockCheckItem[];
 }): Promise<{ storeId: string; storeName: string } | null> {
-  const { countryCode, cityName, items } = params;
+  const { countryCode, cityName, areaName, items } = params;
 
-  // 1. Fetch eligible fulfillment stores in this country
+  // 1. Fetch eligible non-deleted fulfillment stores in this country
   const stores = await prisma.store.findMany({
     where: {
       countryCode: countryCode.toUpperCase(),
       active: true,
+      deletedAt: null,
       isFulfillmentCenter: true,
     },
     include: {
@@ -322,18 +414,46 @@ export async function findOptimalFulfillmentStore(params: {
 
   if (stores.length === 0) return null;
 
-  // Filter candidates: prioritize stores matching region / city name if possible
-  const sortedCandidates = [...stores].sort((a, b) => {
-    if (cityName) {
-      const aMatch =
-        a.region.name.toLowerCase().includes(cityName.toLowerCase()) ||
-        (a.address && a.address.toLowerCase().includes(cityName.toLowerCase()));
-      const bMatch =
-        b.region.name.toLowerCase().includes(cityName.toLowerCase()) ||
-        (b.address && b.address.toLowerCase().includes(cityName.toLowerCase()));
-      if (aMatch && !bMatch) return -1;
-      if (!aMatch && bMatch) return 1;
+  const normArea = areaName?.trim().toLowerCase() || "";
+  const normCity = cityName?.trim().toLowerCase() || "";
+
+  const scoreStoreLocation = (store: (typeof stores)[number]): number => {
+    let score = 0;
+    const zones = (store.serviceAreas || "")
+      .split(/[,;\n]+/)
+      .map((z) => z.trim().toLowerCase())
+      .filter(Boolean);
+    const region = (store.region?.name || "").toLowerCase();
+    const addr = (store.address || "").toLowerCase();
+    const sName = (store.name || "").toLowerCase();
+
+    if (normArea) {
+      if (zones.some((z) => z === normArea || z.includes(normArea) || normArea.includes(z))) {
+        score += 100;
+      } else if (region.includes(normArea) || normArea.includes(region)) {
+        score += 60;
+      } else if (addr.includes(normArea) || sName.includes(normArea)) {
+        score += 30;
+      }
     }
+
+    if (normCity) {
+      if (zones.some((z) => z === normCity || z.includes(normCity) || normCity.includes(z))) {
+        score += 80;
+      } else if (region.includes(normCity) || normCity.includes(region)) {
+        score += 50;
+      } else if (addr.includes(normCity) || sName.includes(normCity)) {
+        score += 25;
+      }
+    }
+
+    return score;
+  };
+
+  // Prioritize stores closest to the customer's area/city, breaking ties with priority
+  const sortedCandidates = [...stores].sort((a, b) => {
+    const scoreDiff = scoreStoreLocation(b) - scoreStoreLocation(a);
+    if (scoreDiff !== 0) return scoreDiff;
     return b.priority - a.priority;
   });
 

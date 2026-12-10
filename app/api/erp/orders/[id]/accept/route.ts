@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getErpUser, getActiveErpStore, canFulfillOrders } from "@/lib/erp/context";
-import { reserveStockForOrder } from "@/lib/inventory/inventoryService";
+import { deductStockForOrderAcceptance } from "@/lib/inventory/inventoryService";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -31,20 +31,22 @@ export async function POST(request: Request, { params }: Props) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // Process acceptance in a transaction: ensure store assignment and reservation
+    const targetStoreId = order.assignedStoreId || storeContext.store.id;
+
+    // Process acceptance in a transaction: deduct physical stock once from processing store
     const updatedOrder = await prisma.$transaction(async (tx) => {
-      // If order was not yet reserved, reserve stock
-      if (!order.acceptedAt) {
+      if (!order.inventoryDeductedAt) {
         for (const item of order.items) {
           if (!item.productId) continue;
-          await reserveStockForOrder(
+          await deductStockForOrderAcceptance(
             {
-              storeId,
+              storeId: targetStoreId,
               productId: item.productId,
               variantId: item.variantId || null,
               quantity: item.quantity,
               referenceId: order.orderNumber,
               performedById: user.id,
+              wasReserved: Boolean(order.inventoryReservedAt),
             },
             tx
           );
@@ -54,9 +56,10 @@ export async function POST(request: Request, { params }: Props) {
       return await tx.order.update({
         where: { id },
         data: {
-          assignedStoreId: storeId,
+          assignedStoreId: targetStoreId,
           status: "PROCESSING",
-          acceptedAt: new Date(),
+          acceptedAt: order.acceptedAt || new Date(),
+          inventoryDeductedAt: order.inventoryDeductedAt || new Date(),
         },
         include: { items: true },
       });

@@ -60,10 +60,13 @@ export function StockTransfersView({ storeContext }: StockTransfersViewProps) {
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   // New transfer form state
+  const [sourceStoreId, setSourceStoreId] = useState(storeContext.storeId);
+  const [allStores, setAllStores] = useState<any[]>([]);
   const [destStoreId, setDestStoreId] = useState("");
   const [selectedProductId, setSelectedProductId] = useState("");
   const [transferQty, setTransferQty] = useState(5);
   const [transferNotes, setTransferNotes] = useState("");
+  const [prefilledApplied, setPrefilledApplied] = useState(false);
 
   const loadData = async () => {
     try {
@@ -80,7 +83,9 @@ export function StockTransfersView({ storeContext }: StockTransfersViewProps) {
       }
       if (storesRes.ok) {
         const data = await storesRes.json();
-        setStores((data.stores || []).filter((s: any) => s.id !== storeContext.storeId));
+        const storeList = data.stores || [];
+        setAllStores(storeList);
+        setStores(storeList.filter((s: any) => s.id !== sourceStoreId));
       }
       if (catalogRes.ok) {
         const data = await catalogRes.json();
@@ -94,12 +99,45 @@ export function StockTransfersView({ storeContext }: StockTransfersViewProps) {
   };
 
   useEffect(() => {
+    setStores(allStores.filter((s: any) => s.id !== sourceStoreId));
+    if (destStoreId === sourceStoreId) {
+      setDestStoreId("");
+    }
+  }, [sourceStoreId, allStores]);
+
+  useEffect(() => {
+    if (prefilledApplied || catalog.length === 0) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const fromParam = params.get("from");
+    const toParam = params.get("to");
+    const productParam = params.get("productId");
+    const variantParam = params.get("variantId");
+
+    if (fromParam || toParam || productParam) {
+      if (fromParam) setSourceStoreId(fromParam);
+      if (toParam) setDestStoreId(toParam);
+      if (productParam) {
+        const match = catalog.find(
+          (i) =>
+            i.productId === productParam &&
+            (variantParam ? i.variantId === variantParam : !i.variantId)
+        ) || catalog.find((i) => i.productId === productParam);
+        if (match) setSelectedProductId(match.id);
+      }
+      setIsModalOpen(true);
+      setPrefilledApplied(true);
+    }
+  }, [catalog, prefilledApplied]);
+
+  useEffect(() => {
+    setSourceStoreId(storeContext.storeId);
     loadData();
   }, [storeContext.storeId]);
 
   const handleCreateTransfer = async () => {
-    if (!destStoreId || !selectedProductId || transferQty <= 0) {
-      alert("Please select a destination store, fragrance, and valid quantity.");
+    if (!sourceStoreId || !destStoreId || !selectedProductId || transferQty <= 0) {
+      alert("Please select source & destination stores, fragrance, and valid quantity.");
       return;
     }
 
@@ -112,6 +150,7 @@ export function StockTransfersView({ storeContext }: StockTransfersViewProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          sourceStoreId,
           destinationStoreId: destStoreId,
           items: [
             {
@@ -330,6 +369,23 @@ export function StockTransfersView({ storeContext }: StockTransfersViewProps) {
             </div>
 
             <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-[11px] font-bold text-neutral-400 block mb-1">
+                  Source Store Branch (Sending From):
+                </label>
+                <select
+                  value={sourceStoreId}
+                  onChange={(e) => setSourceStoreId(e.target.value)}
+                  className="w-full bg-[#181818] border border-[#333333] rounded-[6px] px-3 py-2 text-white"
+                >
+                  {(allStores.length > 0 ? allStores : [{ id: storeContext.storeId, name: storeContext.storeName, code: storeContext.storeCode, countryName: "" }]).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.code}){s.countryName ? ` - ${s.countryName}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="text-[11px] font-bold text-neutral-400 block mb-1">
                   Destination Store Branch:

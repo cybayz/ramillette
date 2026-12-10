@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getErpUser, getActiveErpStore, canFulfillOrders } from "@/lib/erp/context";
-import { fulfillReservedStock } from "@/lib/inventory/inventoryService";
+import { deductStockForOrderAcceptance } from "@/lib/inventory/inventoryService";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -34,29 +34,35 @@ export async function POST(request: Request, { params }: Props) {
 
     const storeId = order.assignedStoreId || storeContext.store.id;
 
-    // Execute atomic dispatch: convert reserved quantity into physical stock deduction
+    // Execute atomic dispatch: deduct physical stock only if acceptance hasn't already deducted it
     const updated = await prisma.$transaction(async (tx) => {
-      for (const it of order.items) {
-        if (!it.productId) continue;
-        await fulfillReservedStock(
-          {
-            storeId,
-            productId: it.productId,
-            variantId: it.variantId || null,
-            quantity: it.quantity,
-            referenceId: order.orderNumber,
-            performedById: user.id,
-          },
-          tx
-        );
+      if (!order.inventoryDeductedAt) {
+        for (const it of order.items) {
+          if (!it.productId) continue;
+          await deductStockForOrderAcceptance(
+            {
+              storeId,
+              productId: it.productId,
+              variantId: it.variantId || null,
+              quantity: it.quantity,
+              referenceId: order.orderNumber,
+              performedById: user.id,
+              wasReserved: Boolean(order.inventoryReservedAt),
+            },
+            tx
+          );
+        }
       }
 
       return await tx.order.update({
         where: { id },
         data: {
+          assignedStoreId: storeId,
           status: "SHIPPED",
           fulfillmentStatus: "FULFILLED",
           shippedAt: new Date(),
+          acceptedAt: order.acceptedAt || new Date(),
+          inventoryDeductedAt: order.inventoryDeductedAt || new Date(),
           carrierName: carrierName?.trim() || "Ramillette Express Courier",
           trackingNumber: trackingNumber?.trim() || null,
           trackingUrl: trackingUrl?.trim() || null,

@@ -59,6 +59,8 @@ interface WebsiteOrder {
   pickupCode?: string | null;
   carrierName?: string | null;
   trackingNumber?: string | null;
+  acceptedAt?: string | null;
+  inventoryDeductedAt?: string | null;
   isGift?: boolean;
   giftMessage?: string | null;
   hasGiftWrap?: boolean;
@@ -102,6 +104,7 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<WebsiteOrder | null>(null);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     try {
@@ -133,6 +136,35 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     loadOrders();
+  };
+
+  const handleAcceptOrder = async (ord: WebsiteOrder) => {
+    try {
+      setAcceptingId(ord.id);
+      const res = await fetch(`/api/erp/orders/${ord.id}/accept`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to accept order");
+      }
+      await loadOrders();
+      if (selectedOrder?.id === ord.id) {
+        setSelectedOrder((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: "PROCESSING",
+                inventoryDeductedAt: new Date().toISOString(),
+              }
+            : null
+        );
+      }
+    } catch (err: any) {
+      alert(`Accept Order Error: ${err.message}`);
+    } finally {
+      setAcceptingId(null);
+    }
   };
 
   return (
@@ -388,6 +420,17 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
 
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {["PENDING", "CONFIRMED"].includes(ord.status) && !ord.inventoryDeductedAt && (
+                          <button
+                            type="button"
+                            onClick={() => handleAcceptOrder(ord)}
+                            disabled={acceptingId === ord.id}
+                            className="px-2.5 py-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <CheckCircle2 size={12} />
+                            <span>{acceptingId === ord.id ? "Accepting..." : "Accept"}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedOrder(ord)}

@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession, isAdminRole } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
+import {
+  deductStockForOrderAcceptance,
+  restoreStockForCancelledOrder,
+  findOptimalFulfillmentStore,
+} from "@/lib/inventory/inventoryService";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -15,6 +20,15 @@ export async function PATCH(request: Request, { params }: Props) {
     }
 
     const { id } = await params;
+    const existingOrder = await prisma.order.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+
+    if (!existingOrder) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
     const body = await request.json();
     const {
       status,
@@ -57,12 +71,92 @@ export async function PATCH(request: Request, { params }: Props) {
       dataToUpdate.pickupDate = new Date(pickupDate);
     }
 
+    const targetStatus = dataToUpdate.status || existingOrder.status;
+    const isAcceptingOrder =
+      ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"].includes(targetStatus) &&
+      !existingOrder.inventoryDeductedAt &&
+      existingOrder.status !== "CANCELLED";
+    const isCancellingOrder =
+      targetStatus === "CANCELLED" && existingOrder.status !== "CANCELLED";
+
+    // Resolve processing store if accepting an order without an assigned store
+    let resolvedStoreId = existingOrder.assignedStoreId || existingOrder.pickupStoreId || null;
+    if ((isAcceptingOrder || isCancellingOrder) && !resolvedStoreId) {
+      const shippingAddr: Record<string, any> =
+        (existingOrder.shippingAddress as Record<string, any>) || {};
+      const optimal = await findOptimalFulfillmentStore({
+        countryCode: existingOrder.country || "QA",
+        cityName: shippingAddr.city || null,
+        areaName: shippingAddr.area || null,
+        items: existingOrder.items
+          .filter((it) => Boolean(it.productId))
+          .map((it) => ({
+            productId: it.productId!,
+            variantId: it.variantId || null,
+            quantity: it.quantity,
+          })),
+      });
+      resolvedStoreId = optimal?.storeId || null;
+    }
+
+    if (isAcceptingOrder) {
+      dataToUpdate.acceptedAt = existingOrder.acceptedAt || new Date();
+      dataToUpdate.inventoryDeductedAt = new Date();
+      if (resolvedStoreId && !existingOrder.assignedStoreId) {
+        dataToUpdate.assignedStoreId = resolvedStoreId;
+      }
+    } else if (isCancellingOrder) {
+      dataToUpdate.inventoryDeductedAt = null;
+      dataToUpdate.inventoryReservedAt = null;
+    }
+
     let updated;
     try {
-      updated = await prisma.order.update({
-        where: { id },
-        data: dataToUpdate,
-        include: { items: true },
+      updated = await prisma.$transaction(async (tx) => {
+        if (isAcceptingOrder && resolvedStoreId) {
+          for (const item of existingOrder.items) {
+            if (!item.productId) continue;
+            await deductStockForOrderAcceptance(
+              {
+                storeId: resolvedStoreId,
+                productId: item.productId,
+                variantId: item.variantId || null,
+                quantity: item.quantity,
+                referenceId: existingOrder.orderNumber,
+                performedById: session.userId,
+                wasReserved: Boolean(existingOrder.inventoryReservedAt),
+              },
+              tx
+            );
+          }
+        } else if (
+          isCancellingOrder &&
+          resolvedStoreId &&
+          (existingOrder.inventoryDeductedAt || existingOrder.inventoryReservedAt)
+        ) {
+          for (const item of existingOrder.items) {
+            if (!item.productId) continue;
+            await restoreStockForCancelledOrder(
+              {
+                storeId: resolvedStoreId,
+                productId: item.productId,
+                variantId: item.variantId || null,
+                quantity: item.quantity,
+                referenceId: existingOrder.orderNumber,
+                performedById: session.userId,
+                wasDeducted: Boolean(existingOrder.inventoryDeductedAt),
+                wasReserved: Boolean(existingOrder.inventoryReservedAt),
+              },
+              tx
+            );
+          }
+        }
+
+        return tx.order.update({
+          where: { id },
+          data: dataToUpdate,
+          include: { items: true },
+        });
       });
     } catch (prismaErr: any) {
       console.warn("Prisma update failed, applying raw SQL fallback:", prismaErr?.message);

@@ -20,6 +20,7 @@ import {
   Receipt,
   History,
   Globe,
+  Layers,
 } from "lucide-react";
 import { LogoutButton } from "@/components/account/LogoutButton";
 
@@ -86,6 +87,12 @@ export function ErpSidebar({
           label: "Store Inventory",
           href: "/erp/inventory",
           icon: Boxes,
+          permission: "inventory:view",
+        },
+        {
+          label: "Centralized Inventory",
+          href: "/erp/inventory/central",
+          icon: Layers,
           permission: "inventory:view",
         },
         {

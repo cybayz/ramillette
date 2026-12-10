@@ -32,7 +32,7 @@ export default async function ErpLayout({
   const [activeStoreData, allStores] = await Promise.all([
     getActiveErpStore(),
     prisma.store.findMany({
-      where: { active: true },
+      where: { active: true, deletedAt: null },
       include: { region: true, country: true },
       orderBy: [{ countryCode: "asc" }, { priority: "desc" }, { code: "asc" }],
     }),

@@ -395,7 +395,8 @@ export async function POST(request: Request) {
       ? { storeId: pickupStoreRecord.id, storeName: pickupStoreRecord.name }
       : await findOptimalFulfillmentStore({
           countryCode: targetCountryCode,
-          cityName: city || area || null,
+          cityName: city || null,
+          areaName: area || null,
           items: validatedOrderItems.map((oi) => ({
             productId: oi.productId,
             variantId: oi.variantId,
@@ -628,6 +629,7 @@ export async function POST(request: Request) {
 
       // Reserve stock in assigned physical store if store was resolved
       if (fulfillmentStore) {
+        let reservedCount = 0;
         for (const item of validatedOrderItems) {
           try {
             await reserveStockForOrder(
@@ -641,9 +643,16 @@ export async function POST(request: Request) {
               },
               tx
             );
+            reservedCount++;
           } catch (reserveErr) {
             console.warn("Store stock reservation fallback:", reserveErr);
           }
+        }
+        if (reservedCount > 0 && reservedCount === validatedOrderItems.length) {
+          await tx.order.update({
+            where: { id: createdOrder.id },
+            data: { inventoryReservedAt: new Date() },
+          });
         }
       }
 
