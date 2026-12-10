@@ -82,6 +82,7 @@ export interface ProductFormData {
   bestseller: boolean;
   newArrival: boolean;
   fragranceFamily?: string;
+  inspiredBy?: string;
   topNotes?: string;
   heartNotes?: string;
   baseNotes?: string;
@@ -141,6 +142,7 @@ export function ProductForm({
   const [fragranceFamily, setFragranceFamily] = useState(
     initialData?.fragranceFamily || "Woody Oriental"
   );
+  const [inspiredBy, setInspiredBy] = useState(initialData?.inspiredBy || "");
   const [topNotes, setTopNotes] = useState(initialData?.topNotes || "");
   const [heartNotes, setHeartNotes] = useState(initialData?.heartNotes || "");
   const [baseNotes, setBaseNotes] = useState(initialData?.baseNotes || "");
@@ -361,6 +363,7 @@ export function ProductForm({
       description: description.trim(),
       shortDescription: shortDescription.trim() || null,
       fragranceFamily: fragranceFamily.trim() || null,
+      inspiredBy: inspiredBy.trim() || null,
       topNotes: topNotes.trim() || null,
       heartNotes: heartNotes.trim() || null,
       baseNotes: baseNotes.trim() || null,
@@ -719,7 +722,7 @@ export function ProductForm({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
+          <div>
             <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
               Fragrance Family
             </label>
@@ -728,6 +731,19 @@ export function ProductForm({
               placeholder="e.g. Woody Oriental, Floral Amber, Fresh Citrus Leather"
               value={fragranceFamily}
               onChange={(e) => setFragranceFamily(e.target.value)}
+              className="w-full text-xs px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+              Inspired By (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Ahmed Al Maghribi, Tom Ford, Creed"
+              value={inspiredBy}
+              onChange={(e) => setInspiredBy(e.target.value)}
               className="w-full text-xs px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e]"
             />
           </div>

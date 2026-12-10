@@ -79,6 +79,7 @@ export default async function EditProductPage({ params }: Props) {
     bestseller: productRaw.bestseller,
     newArrival: productRaw.newArrival,
     fragranceFamily: productRaw.fragranceFamily || "",
+    inspiredBy: productRaw.inspiredBy || "",
     topNotes: productRaw.topNotes || "",
     heartNotes: productRaw.heartNotes || "",
     baseNotes: productRaw.baseNotes || "",

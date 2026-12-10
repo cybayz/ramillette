@@ -164,7 +164,7 @@ export async function ProductDetailPageContent({
     topNotes: product.topNotes,
     heartNotes: product.heartNotes,
     baseNotes: product.baseNotes,
-    inspiredBy: product.name.includes("Oudh And Rose") ? "Ahmed Al Maghribi" : undefined,
+    inspiredBy: product.inspiredBy || null,
     gender: "Unisex",
     concentration: "Extrait de Parfum",
     description: product.description,

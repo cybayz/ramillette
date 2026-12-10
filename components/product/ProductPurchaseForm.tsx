@@ -417,10 +417,11 @@ export function ProductPurchaseForm({
                 <p className="text-xs sm:text-[13px] text-neutral-600 leading-relaxed mb-2">
                   {product.description || "A rich rosy oud fragrance with smooth warm sweetness."}
                 </p>
-                <span className="inline-block px-3 py-1 rounded-full bg-[#f4f7f3] border border-[#4e6648]/25 text-[#4e6648] text-[11px] font-bold">
-                  {isArabic ? "مستوحى من" : "Inspired by"}{" "}
-                  {product.inspiredBy || "Ahmed Al Maghribi"}
-                </span>
+                {product.inspiredBy?.trim() && (
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#f4f7f3] border border-[#4e6648]/25 text-[#4e6648] text-[11px] font-bold">
+                    {isArabic ? "مستوحى من" : "Inspired by"} {product.inspiredBy.trim()}
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -494,14 +495,16 @@ export function ProductPurchaseForm({
                       {product.gender || (isArabic ? "للجنسين" : "Unisex")}
                     </td>
                   </tr>
-                  <tr className="border-b border-[#ececec]">
-                    <th className="py-2.5 px-4 text-start font-bold text-neutral-700">
-                      {isArabic ? "مستوحى من" : "Inspired by"}
-                    </th>
-                    <td className="py-2.5 px-4 text-neutral-800">
-                      {product.inspiredBy || "Ahmed Al Maghribi"}
-                    </td>
-                  </tr>
+                  {product.inspiredBy?.trim() && (
+                    <tr className="border-b border-[#ececec]">
+                      <th className="py-2.5 px-4 text-start font-bold text-neutral-700">
+                        {isArabic ? "مستوحى من" : "Inspired by"}
+                      </th>
+                      <td className="py-2.5 px-4 text-neutral-800">
+                        {product.inspiredBy.trim()}
+                      </td>
+                    </tr>
+                  )}
                   <tr className="border-b border-[#ececec] bg-[#fafaf8]">
                     <th className="py-2.5 px-4 text-start font-bold text-neutral-700">
                       {isArabic ? "التركيز" : "Concentration"}

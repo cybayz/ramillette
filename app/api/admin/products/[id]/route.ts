@@ -81,6 +81,7 @@ export async function PATCH(request: Request, { params }: Props) {
       bestseller,
       newArrival,
       fragranceFamily,
+      inspiredBy,
       topNotes,
       heartNotes,
       baseNotes,
@@ -140,6 +141,9 @@ export async function PATCH(request: Request, { params }: Props) {
           ...(newArrival !== undefined ? { newArrival: Boolean(newArrival) } : {}),
           ...(fragranceFamily !== undefined
             ? { fragranceFamily: fragranceFamily ? fragranceFamily.trim() : null }
+            : {}),
+          ...(inspiredBy !== undefined
+            ? { inspiredBy: inspiredBy ? inspiredBy.trim() : null }
             : {}),
           ...(topNotes !== undefined ? { topNotes: topNotes ? topNotes.trim() : null } : {}),
           ...(heartNotes !== undefined
