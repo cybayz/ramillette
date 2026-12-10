@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getErpUser, canManageInventory } from "@/lib/erp/context";
-import { getOrCreateStoreInventory } from "@/lib/inventory/inventoryService";
+import {
+  getOrCreateStoreInventory,
+  syncWebsiteStockForStoreItem,
+} from "@/lib/inventory/inventoryService";
 import { InventoryTransactionType } from "@prisma/client";
 
 interface Props {
@@ -66,6 +69,8 @@ export async function POST(request: Request, { params }: Props) {
           where: { id: it.id },
           data: { quantityReceived: it.quantityOrdered },
         });
+
+        await syncWebsiteStockForStoreItem(po.storeId, it.productId, it.variantId, tx);
       }
 
       return await tx.purchaseOrder.update({

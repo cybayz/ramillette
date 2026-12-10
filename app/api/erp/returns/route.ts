@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getErpUser, getActiveErpStore, canManageReturns } from "@/lib/erp/context";
-import { getOrCreateStoreInventory } from "@/lib/inventory/inventoryService";
+import {
+  getOrCreateStoreInventory,
+  syncWebsiteStockForStoreItem,
+} from "@/lib/inventory/inventoryService";
 import { InventoryTransactionType } from "@prisma/client";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
 
@@ -198,6 +201,8 @@ export async function POST(request: Request) {
               reason: `Unopened return accepted & restocked to sellable inventory (Ref #${order.orderNumber})`,
             },
           });
+
+          await syncWebsiteStockForStoreItem(storeId, it.productId, it.variantId || null, tx);
         } else {
           // Damaged/opened: Move into damagedStock quarantine (damagedQuantity)
           await tx.storeInventory.update({
@@ -256,6 +261,8 @@ export async function POST(request: Request) {
             reason: `Replacement product dispensed to customer for return #${returnNumber}`,
           },
         });
+
+        await syncWebsiteStockForStoreItem(storeId, repProdId, repVarId || null, tx);
       }
 
       return createdReturn;

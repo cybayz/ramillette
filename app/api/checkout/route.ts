@@ -7,7 +7,11 @@ import { resolveProductForCountry, resolveVariantForCountry } from "@/lib/countr
 import { getPaymentProvider } from "@/lib/services/payment";
 import { getSmsProvider } from "@/lib/services/sms";
 import { getEmailProvider } from "@/lib/services/email";
-import { findOptimalFulfillmentStore, reserveStockForOrder } from "@/lib/inventory/inventoryService";
+import {
+  findOptimalFulfillmentStore,
+  reserveStockForOrder,
+  syncWebsiteStockForStoreItem,
+} from "@/lib/inventory/inventoryService";
 import { generatePickupCode, generateQrDataUrl } from "@/lib/services/qr";
 import {
   calculateEarnedPoints,
@@ -654,53 +658,61 @@ export async function POST(request: Request) {
             data: { inventoryReservedAt: new Date() },
           });
         }
-      }
+        // Sync website stock directly from active country stores after reserving
+        for (const item of validatedOrderItems) {
+          await syncWebsiteStockForStoreItem(
+            fulfillmentStore.storeId,
+            item.productId,
+            item.variantId,
+            tx
+          );
+        }
+      } else {
+        // Fallback: Deduct country warehouse stock or base stock when no physical store is assigned
+        for (const item of validatedOrderItems) {
+          if (item.variantId) {
+            const existingVariantCountry = await tx.productVariantCountry.findUnique({
+              where: {
+                variantId_country: {
+                  variantId: item.variantId,
+                  country: targetCountryCode,
+                },
+              },
+            });
 
-      // Deduct country warehouse stock or base stock
-      for (const item of validatedOrderItems) {
-        if (item.variantId) {
-          // Check if explicit country record exists
-          const existingVariantCountry = await tx.productVariantCountry.findUnique({
+            if (existingVariantCountry) {
+              await tx.productVariantCountry.update({
+                where: { id: existingVariantCountry.id },
+                data: { stock: { decrement: item.quantity } },
+              });
+            } else {
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { stock: { decrement: item.quantity } },
+              });
+            }
+          }
+
+          const existingProductCountry = await tx.productCountry.findUnique({
             where: {
-              variantId_country: {
-                variantId: item.variantId,
+              productId_country: {
+                productId: item.productId,
                 country: targetCountryCode,
               },
             },
           });
 
-          if (existingVariantCountry) {
-            await tx.productVariantCountry.update({
-              where: { id: existingVariantCountry.id },
+          if (existingProductCountry) {
+            await tx.productCountry.update({
+              where: { id: existingProductCountry.id },
               data: { stock: { decrement: item.quantity } },
             });
           } else {
-            await tx.productVariant.update({
-              where: { id: item.variantId },
+            await tx.product.update({
+              where: { id: item.productId },
               data: { stock: { decrement: item.quantity } },
             });
           }
-        }
-
-        const existingProductCountry = await tx.productCountry.findUnique({
-          where: {
-            productId_country: {
-              productId: item.productId,
-              country: targetCountryCode,
-            },
-          },
-        });
-
-        if (existingProductCountry) {
-          await tx.productCountry.update({
-            where: { id: existingProductCountry.id },
-            data: { stock: { decrement: item.quantity } },
-          });
-        } else {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { decrement: item.quantity } },
-          });
         }
       }
 

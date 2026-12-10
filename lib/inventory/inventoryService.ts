@@ -137,6 +137,8 @@ export async function releaseStockReservation(
     },
   });
 
+  await syncWebsiteStockForStoreItem(storeId, productId, variantId, tx);
+
   return updated;
 }
 
@@ -182,6 +184,8 @@ export async function deductStockForOrderAcceptance(
     },
   });
 
+  await syncWebsiteStockForStoreItem(storeId, productId, variantId, tx);
+
   return updated;
 }
 
@@ -219,6 +223,8 @@ export async function restoreStockForCancelledOrder(
         reason: reason || `Restored ${quantity} units from cancelled order #${referenceId || "N/A"}`,
       },
     });
+
+    await syncWebsiteStockForStoreItem(storeId, productId, variantId, tx);
 
     return updated;
   }
@@ -312,6 +318,8 @@ export async function recordPosSale(
     },
   });
 
+  await syncWebsiteStockForStoreItem(storeId, productId, variantId, tx);
+
   return updated;
 }
 
@@ -379,7 +387,77 @@ export async function adjustStock(
     },
   });
 
+  await syncWebsiteStockForStoreItem(storeId, productId, variantId, tx);
+
   return updated;
+}
+
+/**
+ * Synchronizes Website & Admin catalog stock (`ProductVariantCountry`, `ProductCountry`,
+ * and base `ProductVariant` / `Product` when store belongs to Qatar / primary catalog)
+ * directly from summed `availableQuantity` of active non-deleted stores in that country.
+ */
+export async function syncWebsiteStockForStoreItem(
+  storeId: string,
+  productId: string,
+  variantId?: string | null,
+  tx: Prisma.TransactionClient = prisma
+) {
+  const store = await tx.store.findUnique({
+    where: { id: storeId },
+    select: { countryCode: true },
+  });
+  if (!store) return;
+
+  const countryCode = store.countryCode.toUpperCase();
+
+  if (variantId) {
+    const varSum = await tx.storeInventory.aggregate({
+      where: {
+        productId,
+        variantId,
+        store: { countryCode, active: true, deletedAt: null },
+      },
+      _sum: { availableQuantity: true },
+    });
+    const avail = Math.max(0, varSum._sum.availableQuantity ?? 0);
+
+    await tx.productVariantCountry.updateMany({
+      where: { variantId, country: countryCode },
+      data: { stock: avail },
+    });
+    if (countryCode === "QA") {
+      await tx.productVariant.update({
+        where: { id: variantId },
+        data: { stock: avail },
+      });
+    }
+  }
+
+  const variantCount = await tx.productVariant.count({
+    where: { productId, active: true },
+  });
+
+  const prodSum = await tx.storeInventory.aggregate({
+    where: {
+      productId,
+      variantId: variantCount > 0 ? { not: null } : null,
+      store: { countryCode, active: true, deletedAt: null },
+    },
+    _sum: { availableQuantity: true },
+  });
+  const totalAvail = Math.max(0, prodSum._sum.availableQuantity ?? 0);
+
+  await tx.productCountry.updateMany({
+    where: { productId, country: countryCode },
+    data: { stock: totalAvail },
+  });
+  if (countryCode === "QA") {
+    await tx.product.update({
+      where: { id: productId },
+      data: { stock: totalAvail },
+    });
+  }
 }
 
 /**
