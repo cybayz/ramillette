@@ -33,7 +33,7 @@ const slides: SlideData[] = [
     desktopImage: "/hero/slide1.jpg",
     mobileImage: "/hero/slide1_mob.jpg",
     alt: "Luxury Perfumes Designed to Leave a Lasting Impression - Amber Code",
-    link: "/product/amber-code-45",
+    link: "/product/amber-code",
   },
 ];
 

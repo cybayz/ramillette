@@ -25,9 +25,9 @@ export function OwnBrandSpotlight({ product }: OwnBrandSpotlightProps) {
   const { addItem, openCart } = useCartStore();
 
   const amberCodeProduct = product || {
-    id: "amber-code-45",
+    id: "cmxhhtvya0001l26vpp5nb177",
     name: "Amber Code",
-    slug: "amber-code-45",
+    slug: "amber-code",
     description:
       "Amber Code is Ramillette's premier 80ml parfum, handcrafted in Qatar. A bold, opulent fragrance featuring rich amber, royal oud, and warm woody notes, crafted to leave an unforgettable trail.",
     basePrice: 110.0,

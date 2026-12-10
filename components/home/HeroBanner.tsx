@@ -45,7 +45,7 @@ export function HeroBanner() {
               </Button>
             </Link>
 
-            <Link href="/product/amber-code-45">
+            <Link href="/product/amber-code">
               <button className="btn-secondary w-full sm:w-auto h-13 px-8 text-base font-semibold bg-white/10 text-white border-white/20 hover:bg-white hover:text-[#1c1c1c] transition-all">
                 Discover Amber Code 80ml
               </button>

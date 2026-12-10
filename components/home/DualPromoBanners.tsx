@@ -11,7 +11,7 @@ export function DualPromoBanners() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
           {/* Promo 1: Amber Code Spotlight */}
           <Link
-            href="/products/amber-code-45"
+            href="/product/amber-code"
             className="group relative block w-full aspect-video rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
           >
             <Image
