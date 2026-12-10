@@ -655,7 +655,7 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            <form id="checkout-form" onSubmit={handleSubmit} noValidate className="space-y-6">
               {/* Step 1: Customer Contact */}
               <div className="bg-white p-6 rounded-[8px] border border-[#e5e5e5] shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#f0ece1]">
@@ -1597,24 +1597,24 @@ export default function CheckoutPage() {
 
               {/* Submit Error Summary */}
               {errorMessage && (
-                <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[6px] font-medium flex items-center gap-2">
+                <div className="hidden lg:flex p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[6px] font-medium items-center gap-2">
                   <AlertCircle size={16} className="text-red-500 shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
-              {/* Submit Action */}
-              <div className="flex justify-center sm:block">
+              {/* Submit Action (Desktop left column; on mobile rendered at bottom after summary) */}
+              <div className="hidden lg:flex justify-center">
                 <Button
                   type="submit"
                   variant="green"
                   size="lg"
                   isLoading={isSubmitting}
-                  className="w-3/4 sm:w-full h-12 text-sm sm:text-base font-bold rounded-[8px] shadow-md shadow-emerald-700/20"
+                  className="w-full h-12 text-base font-bold rounded-[8px] shadow-md shadow-emerald-700/20"
                 >
-                  {orderType === "PICKUP"
-                    ? (isAr ? `تأكيد طلب الاستلام من الفرع • ${formatPrice(finalTotal, country)}` : `Confirm Boutique Pickup • ${formatPrice(finalTotal, country)}`)
-                    : (isAr ? `إتمام الطلب للتوصيل • ${formatPrice(finalTotal, country)}` : `Complete Order • ${formatPrice(finalTotal, country)}`)}
+                  {isAr
+                    ? `تأكيد الطلب • ${formatPrice(finalTotal, country)}`
+                    : `Place Order • ${formatPrice(finalTotal, country)}`}
                 </Button>
               </div>
             </form>
@@ -1824,6 +1824,31 @@ export default function CheckoutPage() {
                   <ShieldCheck size={13} className="text-[#b6713e]" />
                   <span>100% Authentic luxury fragrance guarantee</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Mobile / Tablet Place Order Button at end of page after Order Summary & Total */}
+            <div className="lg:hidden space-y-3 pb-4">
+              {errorMessage && (
+                <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-[6px] font-medium flex items-center gap-2">
+                  <AlertCircle size={16} className="text-red-500 shrink-0" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              <div className="flex justify-center">
+                <Button
+                  type="submit"
+                  form="checkout-form"
+                  variant="green"
+                  size="lg"
+                  isLoading={isSubmitting}
+                  className="w-3/4 sm:w-full h-12 text-sm sm:text-base font-bold rounded-[8px] shadow-md shadow-emerald-700/20"
+                >
+                  {isAr
+                    ? `تأكيد الطلب • ${formatPrice(finalTotal, country)}`
+                    : `Place Order • ${formatPrice(finalTotal, country)}`}
+                </Button>
               </div>
             </div>
           </div>
