@@ -65,7 +65,7 @@ export function HeroCarousel() {
     >
       <div className="ramillette-container">
         {/* Main Carousel Card with Rounded Borders */}
-        <div className="relative w-full rounded-2xl md:rounded-3xl overflow-hidden shadow-sm aspect-[16/9] md:aspect-[2.35/1] max-h-[580px] bg-[#f7f4ed]">
+        <div className="relative w-full rounded-2xl md:rounded-3xl overflow-hidden shadow-sm aspect-[5/4] md:aspect-[2.35/1] max-h-[580px] bg-[#f7f4ed]">
           {/* Slides Track */}
           <div className="relative w-full h-full">
             {slides.map((slide, index) => {
@@ -111,10 +111,10 @@ export function HeroCarousel() {
               e.preventDefault();
               prevSlide();
             }}
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/80 hover:bg-white text-[#1c1c1c] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
+            className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-white/80 hover:bg-white text-[#1c1c1c] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
             aria-label="Previous slide"
           >
-            <ChevronLeft size={22} className="stroke-[2.2]" />
+            <ChevronLeft size={20} className="stroke-[2.2] sm:w-[22px] sm:h-[22px]" />
           </button>
 
           {/* Right Arrow Button */}
@@ -124,10 +124,10 @@ export function HeroCarousel() {
               e.preventDefault();
               nextSlide();
             }}
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/80 hover:bg-white text-[#1c1c1c] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
+            className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-white/80 hover:bg-white text-[#1c1c1c] shadow-md hover:shadow-lg flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
             aria-label="Next slide"
           >
-            <ChevronRight size={22} className="stroke-[2.2]" />
+            <ChevronRight size={20} className="stroke-[2.2] sm:w-[22px] sm:h-[22px]" />
           </button>
 
           {/* Bottom Dot Indicators */}

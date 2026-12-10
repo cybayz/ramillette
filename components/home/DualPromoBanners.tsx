@@ -11,7 +11,7 @@ export function DualPromoBanners() {
           {/* Promo 1: Amber Code Spotlight */}
           <Link
             href="/products/amber-code-45"
-            className="group relative block w-full aspect-[16/10] sm:aspect-[16/9] rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
+            className="group relative block w-full aspect-video rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
           >
             <picture className="w-full h-full">
               <source
@@ -31,7 +31,7 @@ export function DualPromoBanners() {
           {/* Promo 2: 10% OFF Promotion */}
           <Link
             href="/shop"
-            className="group relative block w-full aspect-[16/10] sm:aspect-[16/9] rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
+            className="group relative block w-full aspect-video rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
           >
             <picture className="w-full h-full">
               <source
