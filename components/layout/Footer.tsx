@@ -94,6 +94,8 @@ export function Footer() {
               <img
                 src="/ramillette-logo-black.svg"
                 alt="Ramillette"
+                width={165}
+                height={44}
                 className="h-9 md:h-11 w-auto filter brightness-0 invert"
               />
             </Link>

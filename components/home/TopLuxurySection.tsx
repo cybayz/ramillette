@@ -52,6 +52,7 @@ export function TopLuxurySection({ products }: TopLuxurySectionProps) {
 
           <Link
             href={viewAllLink}
+            aria-label={`${title} — View All`}
             className="group flex items-center gap-1 text-xs md:text-sm font-semibold text-[#1a1a1a] hover:text-[#4e6648] transition-colors"
           >
             <span>View All</span>
