@@ -186,6 +186,7 @@ export function ReelVideosSlider() {
                   src={reel.thumb}
                   alt={reel.title}
                   fill
+                  quality={70}
                   sizes="(max-width: 640px) 170px, 210px"
                   className="object-cover transition-transform duration-500 group-hover/card:scale-105"
                 />

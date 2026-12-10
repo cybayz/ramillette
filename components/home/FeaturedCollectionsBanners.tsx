@@ -18,14 +18,16 @@ export function FeaturedCollectionsBanners() {
               src="/banners/own_brand_desk.png"
               alt="Own Brand Collection"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
+              quality={70}
+              sizes="(max-width: 768px) calc(100vw - 32px), 50vw"
               className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <Image
               src="/banners/own_brand_mob.png"
               alt="Own Brand Collection"
               fill
-              sizes="100vw"
+              quality={70}
+              sizes="calc(100vw - 32px)"
               className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />
@@ -40,14 +42,16 @@ export function FeaturedCollectionsBanners() {
               src="/banners/inspired_desk.png"
               alt="Inspired Collection"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
+              quality={70}
+              sizes="(max-width: 768px) calc(100vw - 32px), 50vw"
               className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <Image
               src="/banners/inspired_mob.png"
               alt="Inspired Collection"
               fill
-              sizes="100vw"
+              quality={70}
+              sizes="calc(100vw - 32px)"
               className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />

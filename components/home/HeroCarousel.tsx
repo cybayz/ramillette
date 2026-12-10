@@ -40,12 +40,20 @@ const slides: SlideData[] = [
 export function HeroCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [mountOtherSlides, setMountOtherSlides] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMountOtherSlides(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const nextSlide = useCallback(() => {
+    setMountOtherSlides(true);
     setCurrentSlide((prev) => (prev + 1) % slides.length);
   }, []);
 
   const prevSlide = useCallback(() => {
+    setMountOtherSlides(true);
     setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
   }, []);
 
@@ -69,6 +77,7 @@ export function HeroCarousel() {
           {/* Slides Track */}
           <div className="relative w-full h-full">
             {slides.map((slide, index) => {
+              if (index !== 0 && !mountOtherSlides) return null;
               const isActive = index === currentSlide;
               return (
                 <div
@@ -83,9 +92,10 @@ export function HeroCarousel() {
                       src={slide.desktopImage}
                       alt={slide.alt}
                       fill
+                      quality={70}
                       priority={index === 0}
                       fetchPriority={index === 0 ? "high" : "auto"}
-                      sizes="(max-width: 768px) 100vw, 1388px"
+                      sizes="(max-width: 768px) calc(100vw - 32px), 1388px"
                       className="hidden md:block object-cover object-center"
                     />
                     {/* Mobile Image */}
@@ -93,9 +103,10 @@ export function HeroCarousel() {
                       src={slide.mobileImage}
                       alt={slide.alt}
                       fill
+                      quality={70}
                       priority={index === 0}
                       fetchPriority={index === 0 ? "high" : "auto"}
-                      sizes="100vw"
+                      sizes="calc(100vw - 32px)"
                       className="block md:hidden object-cover object-center"
                     />
                   </Link>
@@ -136,7 +147,10 @@ export function HeroCarousel() {
               <button
                 key={index}
                 type="button"
-                onClick={() => setCurrentSlide(index)}
+                onClick={() => {
+                  setMountOtherSlides(true);
+                  setCurrentSlide(index);
+                }}
                 className="p-2 flex items-center justify-center cursor-pointer"
                 aria-label={`Go to slide ${index + 1}`}
               >

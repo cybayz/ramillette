@@ -18,14 +18,16 @@ export function DualPromoBanners() {
               src="/banners/amber_code_desk.png"
               alt="Ramillette Amber Code Eau De Parfum"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
+              quality={70}
+              sizes="(max-width: 768px) calc(100vw - 32px), 50vw"
               className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <Image
               src="/banners/amber_code_mob.png"
               alt="Ramillette Amber Code Eau De Parfum"
               fill
-              sizes="100vw"
+              quality={70}
+              sizes="calc(100vw - 32px)"
               className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />
@@ -40,14 +42,16 @@ export function DualPromoBanners() {
               src="/banners/promo_10off_desk.png"
               alt="Purchase For QAR 200+ Get 10% OFF"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
+              quality={70}
+              sizes="(max-width: 768px) calc(100vw - 32px), 50vw"
               className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <Image
               src="/banners/promo_10off_mob.png"
               alt="Purchase For QAR 200+ Get 10% OFF"
               fill
-              sizes="100vw"
+              quality={70}
+              sizes="calc(100vw - 32px)"
               className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />

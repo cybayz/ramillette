@@ -300,7 +300,8 @@ export function ProductCard({
             src={primaryImage}
             alt={displayName}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
+            quality={70}
+            sizes="(max-width: 640px) 44vw, (max-width: 1024px) 28vw, 220px"
             className={cn(
               "object-cover transition-all duration-500 ease-in-out",
               isHovered && hoverImage !== primaryImage
@@ -314,7 +315,8 @@ export function ProductCard({
               src={hoverImage}
               alt={`${displayName} alternate view`}
               fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
+              quality={70}
+              sizes="(max-width: 640px) 44vw, (max-width: 1024px) 28vw, 220px"
               className={cn(
                 "object-cover transition-all duration-500 ease-in-out absolute inset-0",
                 isHovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
