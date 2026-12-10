@@ -1622,7 +1622,7 @@ export default function CheckoutPage() {
 
           {/* Right Column: Order Items & Recalculated Summary */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white p-6 rounded-[8px] border border-[#e5e5e5] shadow-xs space-y-4 sticky top-28">
+            <div className="bg-white p-6 rounded-[8px] border border-[#e5e5e5] shadow-xs space-y-4 lg:sticky lg:top-28">
               <div className="flex items-center justify-between pb-3 border-b border-[#f0ece1]">
                 <h3 className="text-base font-bold text-[#1c1c1c]">
                   Order Items ({items.reduce((s, i) => s + i.quantity, 0)})
