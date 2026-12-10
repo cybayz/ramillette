@@ -199,7 +199,7 @@ export function Footer() {
             <div className="space-y-1.5 text-neutral-400 text-xs">
               <p>{config.supportEmail}</p>
               <p dir="ltr" className="text-start">{config.phone}</p>
-              <p className="text-[11px] text-neutral-500">
+              <p className="text-[11px] text-neutral-400">
                 {(isAr ? config.boutiqueLocationAr || config.boutiqueLocation : config.boutiqueLocation || config.boutiqueLocationAr) || "Souq Al Wakra, Qatar"}
               </p>
             </div>
@@ -270,7 +270,7 @@ export function Footer() {
         </div>
 
         {/* Foot Bottom: Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
           <div>{tFooter.copyright}</div>
         </div>
       </div>

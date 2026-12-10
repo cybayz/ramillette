@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 export function FeaturedCollectionsBanners() {
   return (
@@ -13,18 +14,20 @@ export function FeaturedCollectionsBanners() {
             href="/shop/own-brand"
             className="group relative block w-full aspect-[4/5] md:aspect-[16/9] rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
           >
-            <picture className="w-full h-full">
-              <source
-                media="(max-width: 767px)"
-                srcSet="/banners/own_brand_mob.png"
-              />
-              <img
-                src="/banners/own_brand_desk.png"
-                alt="Own Brand Collection"
-                className="w-full h-full object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
-                loading="lazy"
-              />
-            </picture>
+            <Image
+              src="/banners/own_brand_desk.png"
+              alt="Own Brand Collection"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+            />
+            <Image
+              src="/banners/own_brand_mob.png"
+              alt="Own Brand Collection"
+              fill
+              sizes="100vw"
+              className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+            />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />
           </Link>
 
@@ -33,18 +36,20 @@ export function FeaturedCollectionsBanners() {
             href="/shop/inspired"
             className="group relative block w-full aspect-[2/3] md:aspect-[16/9] rounded-[20px] md:rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-all duration-300"
           >
-            <picture className="w-full h-full">
-              <source
-                media="(max-width: 767px)"
-                srcSet="/banners/inspired_mob.png"
-              />
-              <img
-                src="/banners/inspired_desk.png"
-                alt="Inspired Collection"
-                className="w-full h-full object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
-                loading="lazy"
-              />
-            </picture>
+            <Image
+              src="/banners/inspired_desk.png"
+              alt="Inspired Collection"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="hidden md:block object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+            />
+            <Image
+              src="/banners/inspired_mob.png"
+              alt="Inspired Collection"
+              fill
+              sizes="100vw"
+              className="block md:hidden object-cover object-center transform group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+            />
             <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300 pointer-events-none" />
           </Link>
         </div>

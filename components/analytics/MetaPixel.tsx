@@ -37,7 +37,7 @@ export function MetaPixel() {
       {/* Meta Pixel Core Script */}
       <Script
         id="meta-pixel-script"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{
           __html: `
             !function(f,b,e,v,n,t,s)

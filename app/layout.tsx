@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Urbanist, Cairo, Poppins } from "next/font/google";
+import { Outfit, Urbanist, Cairo, Poppins, Montserrat } from "next/font/google";
 import "./globals.css";
 import { RouteProgressBar } from "@/components/layout/RouteProgressBar";
 import { ScrollToTopOnNavigation } from "@/components/layout/ScrollToTopOnNavigation";
@@ -10,7 +10,6 @@ import { SnapPixel } from "@/components/analytics/SnapPixel";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 const outfit = Outfit({
@@ -38,6 +37,13 @@ const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -82,7 +88,7 @@ export default function RootLayout({
       lang="en"
       dir="ltr"
       suppressHydrationWarning
-      className={`${outfit.variable} ${urbanist.variable} ${cairo.variable} ${poppins.variable} h-full antialiased`}
+      className={`${outfit.variable} ${urbanist.variable} ${cairo.variable} ${poppins.variable} ${montserrat.variable} h-full antialiased`}
     >
       <body
         suppressHydrationWarning

@@ -83,9 +83,9 @@ export function HeroCarousel() {
                       src={slide.desktopImage}
                       alt={slide.alt}
                       fill
-                      unoptimized
                       priority={index === 0}
-                      sizes="(max-width: 768px) 100vw, 1440px"
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      sizes="(max-width: 768px) 100vw, 1388px"
                       className="hidden md:block object-cover object-center"
                     />
                     {/* Mobile Image */}
@@ -93,8 +93,8 @@ export function HeroCarousel() {
                       src={slide.mobileImage}
                       alt={slide.alt}
                       fill
-                      unoptimized
                       priority={index === 0}
+                      fetchPriority={index === 0 ? "high" : "auto"}
                       sizes="100vw"
                       className="block md:hidden object-cover object-center"
                     />
@@ -131,19 +131,23 @@ export function HeroCarousel() {
           </button>
 
           {/* Bottom Dot Indicators */}
-          <div className="absolute bottom-3 sm:bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-2">
+          <div className="absolute bottom-2 sm:bottom-4 left-0 right-0 z-20 flex items-center justify-center gap-1">
             {slides.map((_, index) => (
               <button
                 key={index}
                 type="button"
                 onClick={() => setCurrentSlide(index)}
-                className={`transition-all duration-300 rounded-full cursor-pointer ${
-                  index === currentSlide
-                    ? "w-7 h-2 bg-[#1c1c1c]"
-                    : "w-2 h-2 bg-[#1c1c1c]/30 hover:bg-[#1c1c1c]/60"
-                }`}
+                className="p-2 flex items-center justify-center cursor-pointer"
                 aria-label={`Go to slide ${index + 1}`}
-              />
+              >
+                <span
+                  className={`block rounded-full ${
+                    index === currentSlide
+                      ? "w-7 h-2 bg-[#1c1c1c]"
+                      : "w-2 h-2 bg-[#1c1c1c]/35 hover:bg-[#1c1c1c]/65"
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </div>

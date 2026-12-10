@@ -168,7 +168,7 @@ export function CustomerReviewsSection() {
     <section className="py-18 bg-[#ffffff]">
       <div className="ramillette-container">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#b6713e] block mb-1">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#965828] block mb-1">
             {isAr ? "انطباعات العملاء الحقيقية" : "Real Customer Impressions"}
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1c1c1c]">
@@ -206,10 +206,10 @@ export function CustomerReviewsSection() {
 
               <div className="pt-4 border-t border-[#eee] flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-[#1c1c1c]">
+                  <h3 className="text-xs sm:text-sm font-bold text-[#1c1c1c]">
                     {isAr && r.nameAr ? r.nameAr : r.name}
-                  </h4>
-                  <span className="text-[11px] text-neutral-400 block">
+                  </h3>
+                  <span className="text-[11px] text-neutral-600 block">
                     {isAr && r.locationAr ? r.locationAr : r.location}
                   </span>
                 </div>

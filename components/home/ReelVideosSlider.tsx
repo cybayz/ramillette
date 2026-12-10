@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { ReelModalPlayer } from "./ReelModalPlayer";
 import { useCountryStore } from "@/lib/store/useCountryStore";
@@ -181,11 +182,12 @@ export function ReelVideosSlider() {
                 className="snap-start flex-none w-[170px] sm:w-[190px] md:w-[210px] aspect-[9/16] rounded-2xl overflow-hidden relative cursor-pointer group/card shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-neutral-900 border border-neutral-800"
               >
                 {/* Thumbnail Image */}
-                <img
+                <Image
                   src={reel.thumb}
                   alt={reel.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover/card:scale-105"
-                  loading="lazy"
+                  fill
+                  sizes="(max-width: 640px) 170px, 210px"
+                  className="object-cover transition-transform duration-500 group-hover/card:scale-105"
                 />
 
                 {/* Dark Vignette Overlay */}
@@ -198,9 +200,9 @@ export function ReelVideosSlider() {
 
                 {/* Video Info Overlay at Bottom */}
                 <div className="absolute bottom-0 inset-x-0 p-3 text-white z-10">
-                  <h4 className="font-heading font-semibold text-xs sm:text-sm line-clamp-1 drop-shadow-sm">
+                  <h3 className="font-heading font-semibold text-xs sm:text-sm line-clamp-1 drop-shadow-sm">
                     {reel.title}
-                  </h4>
+                  </h3>
                   {reel.desc && (
                     <p className="text-[10px] sm:text-[11px] text-neutral-300 line-clamp-2 mt-0.5 leading-snug drop-shadow-xs">
                       {reel.desc}

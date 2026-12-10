@@ -300,8 +300,7 @@ export function ProductCard({
             src={primaryImage}
             alt={displayName}
             fill
-            unoptimized
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
             className={cn(
               "object-cover transition-all duration-500 ease-in-out",
               isHovered && hoverImage !== primaryImage
@@ -315,8 +314,7 @@ export function ProductCard({
               src={hoverImage}
               alt={`${displayName} alternate view`}
               fill
-              unoptimized
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
               className={cn(
                 "object-cover transition-all duration-500 ease-in-out absolute inset-0",
                 isHovered ? "opacity-100 scale-105" : "opacity-0 scale-100"
@@ -395,6 +393,7 @@ export function ProductCard({
             {/* Button 2: Choose & Buy (Navigates to Product Detail Page) */}
             <Link
               href={productHref}
+              aria-label={`${chooseAndBuyText} — ${displayName}`}
               className={cn(
                 "bg-[#4e6648] hover:bg-[#3d5239] text-white rounded-[6px] text-[11px] sm:text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer shadow-2xs text-center truncate",
                 layout === "list" ? "flex-1 py-1.5 px-3" : "w-full py-1.5 px-1.5 sm:px-2"
@@ -472,6 +471,7 @@ export function ProductCard({
             {/* Button 2: Choose & Buy (Navigates directly to Product Detail Page) */}
             <Link
               href={productHref}
+              aria-label={`${chooseAndBuyText} — ${displayName}`}
               className="w-full py-1.5 sm:py-2 px-2 bg-[#4e6648] hover:bg-[#3d5239] text-white rounded-[6px] text-[11.5px] sm:text-[13px] font-semibold flex items-center justify-center transition-colors cursor-pointer shadow-xs active:scale-[0.99] text-center"
             >
               <span className="truncate">{chooseAndBuyText}</span>

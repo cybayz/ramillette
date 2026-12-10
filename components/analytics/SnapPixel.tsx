@@ -37,7 +37,7 @@ export function SnapPixel() {
       {/* Snap Pixel Core Script */}
       <Script
         id="snap-pixel-script"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{
           __html: `
             (function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function()

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
+import Image from "next/image";
 import storiesData from "@/public/stories_data.json";
 import { ReelModalPlayer } from "./ReelModalPlayer";
 
@@ -13,21 +14,8 @@ interface StoryItem {
 
 export function StoryCircles() {
   const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   const stories: StoryItem[] = storiesData as StoryItem[];
-
-  // Ensure all circular preview videos autoPlay continuously by default
-  useEffect(() => {
-    videoRefs.current.forEach((video) => {
-      if (video) {
-        video.muted = true;
-        video.play().catch(() => {
-          // Autoplay fallback handled gracefully
-        });
-      }
-    });
-  }, []);
 
   return (
     <section className="w-full py-2 sm:py-3 bg-white border-b border-[#f5f5f5]" aria-label="Stories and Reels">
@@ -56,25 +44,13 @@ export function StoryCircles() {
                 className="story-circle-video-border p-[2px] rounded-full border border-neutral-300 group-hover:border-[#b6713e] transition-all duration-300 group-hover:shadow-md bg-white flex items-center justify-center"
                 style={{ borderRadius: "50%" }}
               >
-                <video
-                  ref={(el) => {
-                    videoRefs.current[index] = el;
-                  }}
-                  preload="auto"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  webkit-playsinline="true"
-                  disableRemotePlayback
-                  poster={story.poster}
-                  src={story.video}
+                <Image
+                  src={story.poster}
+                  alt={`Ramillette Story ${index + 1}`}
+                  width={80}
+                  height={80}
+                  sizes="80px"
                   className="w-[72px] h-[72px] sm:w-[80px] sm:h-[80px] rounded-full object-cover block group-hover:scale-105 transition-transform duration-300"
-                  style={{
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    display: "block",
-                  }}
                 />
               </div>
             </div>
