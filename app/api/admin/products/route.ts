@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession, isAdminRole } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
+import { seedStoreInventoryForProduct } from "@/lib/inventory/inventoryService";
 
 function slugify(text: string): string {
   return text
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
       shortDescription,
       brand,
       categoryId,
+      storeId,
       sku,
       basePrice,
       compareAtPrice,
@@ -145,19 +147,40 @@ export async function POST(request: Request) {
       }
 
       // 3. Create variants
+      const createdVariants: Array<{
+        id: string;
+        price: number;
+        compareAtPrice: number | null;
+        stock: number;
+        active: boolean;
+      }> = [];
+
       if (variants && Array.isArray(variants) && variants.length > 0) {
         for (const v of variants) {
           if (!v.name || !v.name.trim()) continue;
-          await tx.productVariant.create({
+          const vStock = v.stock !== undefined ? Number(v.stock) : 50;
+          const vPrice = Number(v.price) || Number(basePrice);
+          const vCompare = v.compareAtPrice ? Number(v.compareAtPrice) : null;
+          const vActive = v.active !== undefined ? Boolean(v.active) : true;
+
+          const createdVar = await tx.productVariant.create({
             data: {
               productId: p.id,
               name: v.name.trim(),
               sku: v.sku?.trim() || null,
-              price: Number(v.price) || Number(basePrice),
-              compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
-              stock: v.stock !== undefined ? Number(v.stock) : 50,
-              active: v.active !== undefined ? Boolean(v.active) : true,
+              price: vPrice,
+              compareAtPrice: vCompare,
+              stock: vStock,
+              active: vActive,
             },
+          });
+
+          createdVariants.push({
+            id: createdVar.id,
+            price: vPrice,
+            compareAtPrice: vCompare,
+            stock: vStock,
+            active: vActive,
           });
         }
       }
@@ -167,6 +190,13 @@ export async function POST(request: Request) {
         where: { active: true },
       });
 
+      const computedMasterStock =
+        createdVariants.length > 0
+          ? createdVariants.reduce((sum, v) => sum + v.stock, 0)
+          : stock !== undefined
+            ? Number(stock)
+            : 100;
+
       for (const country of activeCountries) {
         const customPrice = countryPricing?.find(
           (cp: any) => cp.country?.toUpperCase() === country.code
@@ -174,7 +204,7 @@ export async function POST(request: Request) {
 
         let finalPrice = Number(basePrice);
         let finalCompare = compareAtPrice ? Number(compareAtPrice) : null;
-        let finalStock = stock !== undefined ? Number(stock) : 50;
+        let finalStock = computedMasterStock;
         let isActive = true;
 
         if (customPrice) {
@@ -182,7 +212,6 @@ export async function POST(request: Request) {
           finalCompare = customPrice.compareAtPrice
             ? Number(customPrice.compareAtPrice)
             : null;
-          finalStock = customPrice.stock !== undefined ? Number(customPrice.stock) : finalStock;
           isActive = customPrice.active !== undefined ? Boolean(customPrice.active) : true;
         } else {
           // Calculate price using exchange rate
@@ -205,7 +234,22 @@ export async function POST(request: Request) {
         });
       }
 
-      return p;
+      // 5. Link product & variants to selected Store (and seed 0 across other active branches)
+      await seedStoreInventoryForProduct(
+        {
+          storeId: storeId || null,
+          productId: p.id,
+          productName: p.name,
+          productStock: computedMasterStock,
+          variants: createdVariants,
+          performedById: session.userId,
+          syncExistingTarget: true,
+        },
+        tx
+      );
+
+      const refreshed = await tx.product.findUnique({ where: { id: p.id } });
+      return refreshed || p;
     });
 
     await recordAuditLog({

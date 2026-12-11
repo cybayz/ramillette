@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession, isAdminRole } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
+import { seedStoreInventoryForProduct } from "@/lib/inventory/inventoryService";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -72,6 +73,7 @@ export async function PATCH(request: Request, { params }: Props) {
       shortDescription,
       brand,
       categoryId,
+      storeId,
       sku,
       stock,
       basePrice,
@@ -173,10 +175,18 @@ export async function PATCH(request: Request, { params }: Props) {
       }
 
       // 3. Synchronize variants if supplied
+      const syncedVariants: Array<{
+        id: string;
+        price: number;
+        compareAtPrice: number | null;
+        stock: number;
+        active: boolean;
+      }> = [];
+
       if (variants && Array.isArray(variants)) {
         // Delete variants not in the updated list
         const updatedVariantIds = variants
-          .filter((v) => v.id && typeof v.id === "string")
+          .filter((v) => v.id && typeof v.id === "string" && !v.id.startsWith("temp-"))
           .map((v) => v.id);
 
         await tx.productVariant.deleteMany({
@@ -189,30 +199,48 @@ export async function PATCH(request: Request, { params }: Props) {
         // Upsert or create variants
         for (const v of variants) {
           if (!v.name || !v.name.trim()) continue;
+          const vPrice = Number(v.price) || Number(p.basePrice);
+          const vCompare = v.compareAtPrice ? Number(v.compareAtPrice) : null;
+          const vStock = v.stock !== undefined ? Number(v.stock) : 50;
+          const vActive = v.active !== undefined ? Boolean(v.active) : true;
 
           if (v.id && !v.id.startsWith("temp-")) {
-            await tx.productVariant.update({
+            const updatedVar = await tx.productVariant.update({
               where: { id: v.id },
               data: {
                 name: v.name.trim(),
                 sku: v.sku?.trim() || null,
-                price: Number(v.price) || Number(p.basePrice),
-                compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
-                stock: v.stock !== undefined ? Number(v.stock) : 50,
-                active: v.active !== undefined ? Boolean(v.active) : true,
+                price: vPrice,
+                compareAtPrice: vCompare,
+                stock: vStock,
+                active: vActive,
               },
             });
+            syncedVariants.push({
+              id: updatedVar.id,
+              price: vPrice,
+              compareAtPrice: vCompare,
+              stock: vStock,
+              active: vActive,
+            });
           } else {
-            await tx.productVariant.create({
+            const createdVar = await tx.productVariant.create({
               data: {
                 productId: id,
                 name: v.name.trim(),
                 sku: v.sku?.trim() || null,
-                price: Number(v.price) || Number(p.basePrice),
-                compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
-                stock: v.stock !== undefined ? Number(v.stock) : 50,
-                active: v.active !== undefined ? Boolean(v.active) : true,
+                price: vPrice,
+                compareAtPrice: vCompare,
+                stock: vStock,
+                active: vActive,
               },
+            });
+            syncedVariants.push({
+              id: createdVar.id,
+              price: vPrice,
+              compareAtPrice: vCompare,
+              stock: vStock,
+              active: vActive,
             });
           }
         }
@@ -278,7 +306,38 @@ export async function PATCH(request: Request, { params }: Props) {
         }
       }
 
-      return p;
+      // 6. Sync StoreInventory for linked branch & ensure all active branches have rows
+      if (variants !== undefined || storeId !== undefined) {
+        const finalVariants =
+          variants !== undefined
+            ? syncedVariants
+            : (
+                await tx.productVariant.findMany({
+                  where: { productId: id, active: true, deletedAt: null },
+                })
+              ).map((v) => ({
+                id: v.id,
+                price: Number(v.price),
+                compareAtPrice: v.compareAtPrice ? Number(v.compareAtPrice) : null,
+                stock: v.stock,
+                active: v.active,
+              }));
+
+        await seedStoreInventoryForProduct(
+          {
+            storeId: storeId || null,
+            productId: id,
+            productName: p.name,
+            productStock: p.stock,
+            variants: finalVariants,
+            performedById: session.userId,
+            syncExistingTarget: Boolean(storeId),
+          },
+          tx
+        );
+      }
+
+      return (await tx.product.findUnique({ where: { id } })) || p;
     });
 
     await recordAuditLog({

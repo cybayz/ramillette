@@ -5,6 +5,7 @@ import {
   ProductForm,
   CategoryOption,
   CountryOption,
+  StoreOption,
   ProductFormData,
 } from "@/components/admin/ProductForm";
 
@@ -17,7 +18,7 @@ export const revalidate = 0;
 export default async function EditProductPage({ params }: Props) {
   const { id } = await params;
 
-  const [productRaw, categoriesRaw, countriesRaw] = await Promise.all([
+  const [productRaw, categoriesRaw, countriesRaw, storesRaw] = await Promise.all([
     prisma.product.findUnique({
       where: { id },
       include: {
@@ -25,6 +26,11 @@ export default async function EditProductPage({ params }: Props) {
         images: { orderBy: { sortOrder: "asc" } },
         variants: { orderBy: { price: "asc" } },
         countries: true,
+        storeInventories: {
+          where: { store: { active: true, deletedAt: null } },
+          orderBy: { quantity: "desc" },
+          select: { storeId: true, quantity: true },
+        },
       },
     }),
     prisma.category.findMany({
@@ -45,6 +51,16 @@ export default async function EditProductPage({ params }: Props) {
         active: true,
       },
     }),
+    prisma.store.findMany({
+      where: { active: true, deletedAt: null },
+      orderBy: [{ countryCode: "asc" }, { priority: "desc" }, { code: "asc" }],
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        countryCode: true,
+      },
+    }),
   ]);
 
   if (!productRaw) {
@@ -62,6 +78,13 @@ export default async function EditProductPage({ params }: Props) {
     active: c.active,
   }));
 
+  const stores: StoreOption[] = storesRaw;
+  const linkedStoreId =
+    productRaw.storeInventories.find((si) => si.quantity > 0)?.storeId ||
+    productRaw.storeInventories[0]?.storeId ||
+    stores[0]?.id ||
+    "";
+
   const formattedProduct: ProductFormData = {
     id: productRaw.id,
     name: productRaw.name,
@@ -70,6 +93,7 @@ export default async function EditProductPage({ params }: Props) {
     shortDescription: productRaw.shortDescription || "",
     brand: productRaw.brand,
     categoryId: productRaw.categoryId || "",
+    storeId: linkedStoreId,
     sku: productRaw.sku || "",
     basePrice: Number(productRaw.basePrice),
     compareAtPrice: productRaw.compareAtPrice ? Number(productRaw.compareAtPrice) : null,
@@ -113,6 +137,7 @@ export default async function EditProductPage({ params }: Props) {
         initialData={formattedProduct}
         categories={categories}
         countries={countries}
+        stores={stores}
         isEdit={true}
       />
     </div>

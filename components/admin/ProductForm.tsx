@@ -22,12 +22,20 @@ import {
   Info,
   AlertTriangle,
   RefreshCw,
+  Store,
 } from "lucide-react";
 
 export interface CategoryOption {
   id: string;
   name: string;
   slug: string;
+}
+
+export interface StoreOption {
+  id: string;
+  code: string;
+  name: string;
+  countryCode: string;
 }
 
 export interface CountryOption {
@@ -73,6 +81,7 @@ export interface ProductFormData {
   shortDescription?: string;
   brand: string;
   categoryId?: string;
+  storeId?: string;
   sku?: string;
   basePrice: number;
   compareAtPrice?: number | null;
@@ -95,6 +104,7 @@ interface ProductFormProps {
   initialData?: ProductFormData | null;
   categories: CategoryOption[];
   countries: CountryOption[];
+  stores?: StoreOption[];
   isEdit?: boolean;
 }
 
@@ -114,6 +124,7 @@ export function ProductForm({
   initialData,
   categories,
   countries,
+  stores = [],
   isEdit = false,
 }: ProductFormProps) {
   const router = useRouter();
@@ -123,6 +134,9 @@ export function ProductForm({
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [brand, setBrand] = useState(initialData?.brand || "Ramillette");
   const [categoryId, setCategoryId] = useState(initialData?.categoryId || "");
+  const [storeId, setStoreId] = useState(
+    initialData?.storeId || stores[0]?.id || ""
+  );
   const [sku, setSku] = useState(initialData?.sku || "");
 
   // Pricing & Stock
@@ -356,6 +370,7 @@ export function ProductForm({
       slug: slug.trim() ? slugify(slug) : slugify(name),
       brand: brand.trim() || "Ramillette",
       categoryId: categoryId || null,
+      storeId: storeId || null,
       sku: sku.trim() || null,
       basePrice: Number(basePrice),
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
@@ -620,7 +635,7 @@ export function ProductForm({
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
               Base Price (QAR) *
@@ -671,6 +686,31 @@ export function ProductForm({
               onChange={(e) => setStock(parseInt(e.target.value, 10) || 0)}
               className="w-full text-xs px-3 py-2.5 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e] font-semibold"
             />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-700 mb-1">
+              <Store size={12} className="text-[#b6713e]" />
+              <span>Linked Store / Branch *</span>
+            </label>
+            <select
+              value={storeId}
+              onChange={(e) => setStoreId(e.target.value)}
+              className="w-full text-xs px-3 py-2.5 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e] bg-white font-semibold"
+            >
+              {stores.length === 0 ? (
+                <option value="">Default Active Store</option>
+              ) : (
+                stores.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name} ({st.code}) — {st.countryCode}
+                  </option>
+                ))
+              )}
+            </select>
+            <p className="text-[10px] text-neutral-500 mt-1">
+              Syncs stock &amp; fulfills POS and online orders from this shop.
+            </p>
           </div>
         </div>
       </div>

@@ -569,3 +569,166 @@ export async function findOptimalFulfillmentStore(params: {
     storeName: sortedCandidates[0].name,
   };
 }
+
+/**
+ * Seeds or syncs StoreInventory & ProductVariantCountry records for a product and its variants
+ * across active non-deleted ERP branches so POS, Store Inventory, and Online Fulfillment stay aligned.
+ */
+export async function seedStoreInventoryForProduct(
+  params: {
+    storeId?: string | null;
+    productId: string;
+    productName: string;
+    productStock: number;
+    variants: Array<{
+      id: string;
+      price: number;
+      compareAtPrice: number | null;
+      stock: number;
+      active: boolean;
+    }>;
+    performedById?: string | null;
+    syncExistingTarget?: boolean;
+  },
+  tx: Prisma.TransactionClient = prisma
+) {
+  const {
+    storeId,
+    productId,
+    productName,
+    productStock,
+    variants,
+    performedById,
+    syncExistingTarget = false,
+  } = params;
+
+  const activeStores = await tx.store.findMany({
+    where: { active: true, deletedAt: null },
+    orderBy: [{ countryCode: "asc" }, { priority: "desc" }, { code: "asc" }],
+  });
+
+  if (activeStores.length === 0) return null;
+
+  const targetStore =
+    (storeId ? activeStores.find((s) => s.id === storeId) : null) ||
+    activeStores.find((s) => s.countryCode === "QA") ||
+    activeStores[0];
+
+  const activeCountries = await tx.country.findMany({
+    where: { active: true },
+  });
+
+  const upsertSingleTargetRow = async (variantId: string | null, desiredQty: number) => {
+    const cleanQty = Math.max(0, Math.round(desiredQty));
+
+    for (const store of activeStores) {
+      const existing = await tx.storeInventory.findFirst({
+        where: {
+          storeId: store.id,
+          productId,
+          variantId,
+        },
+      });
+
+      const isTarget = store.id === targetStore.id;
+
+      if (!existing) {
+        const initQty = isTarget ? cleanQty : 0;
+        await tx.storeInventory.create({
+          data: {
+            storeId: store.id,
+            productId,
+            variantId,
+            quantity: initQty,
+            reservedQuantity: 0,
+            availableQuantity: initQty,
+          },
+        });
+
+        if (initQty > 0) {
+          await tx.inventoryTransaction.create({
+            data: {
+              storeId: store.id,
+              productId,
+              variantId,
+              type: InventoryTransactionType.STOCK_ADJUSTMENT,
+              quantity: initQty,
+              previousQuantity: 0,
+              newQuantity: initQty,
+              referenceType: "ADMIN_PRODUCT_SYNC",
+              performedById: performedById || null,
+              reason: `Initial Admin store stock assigned for "${productName}" (${store.code})`,
+            },
+          });
+        }
+      } else if (syncExistingTarget && isTarget && existing.quantity !== cleanQty) {
+        const newAvail = Math.max(0, cleanQty - existing.reservedQuantity);
+        const delta = cleanQty - existing.quantity;
+
+        await tx.storeInventory.update({
+          where: { id: existing.id },
+          data: {
+            quantity: cleanQty,
+            availableQuantity: newAvail,
+          },
+        });
+
+        await tx.inventoryTransaction.create({
+          data: {
+            storeId: store.id,
+            productId,
+            variantId,
+            type: InventoryTransactionType.STOCK_ADJUSTMENT,
+            quantity: delta,
+            previousQuantity: existing.quantity,
+            newQuantity: cleanQty,
+            referenceType: "ADMIN_PRODUCT_SYNC",
+            performedById: performedById || null,
+            reason: `Admin product edit synced stock for "${productName}" (${store.code})`,
+          },
+        });
+      }
+    }
+  };
+
+  if (variants.length > 0) {
+    for (const v of variants) {
+      await upsertSingleTargetRow(v.id, v.stock);
+
+      for (const country of activeCountries) {
+        const existingPvc = await tx.productVariantCountry.findUnique({
+          where: {
+            variantId_country: {
+              variantId: v.id,
+              country: country.code,
+            },
+          },
+        });
+
+        if (!existingPvc) {
+          const rate = Number(country.exchangeRate) || 1;
+          await tx.productVariantCountry.create({
+            data: {
+              variantId: v.id,
+              country: country.code,
+              price: Math.round(v.price * rate * 100) / 100,
+              compareAtPrice: v.compareAtPrice
+                ? Math.round(v.compareAtPrice * rate * 100) / 100
+                : null,
+              stock:
+                country.code === targetStore.countryCode ? Math.max(0, Math.round(v.stock)) : 0,
+              active: v.active,
+            },
+          });
+        }
+      }
+
+      await syncWebsiteStockForStoreItem(targetStore.id, productId, v.id, tx);
+    }
+  } else {
+    await upsertSingleTargetRow(null, productStock);
+    await syncWebsiteStockForStoreItem(targetStore.id, productId, null, tx);
+  }
+
+  return targetStore;
+}
