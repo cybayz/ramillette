@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { getErpUser, getActiveErpStore, hasPermission, canFulfillOrders } from "@/lib/erp/context";
+import {
+  getErpUser,
+  getActiveErpStore,
+  canViewWebsiteOrders,
+} from "@/lib/erp/context";
 import { WEBSITE_ORDER_WHERE } from "@/lib/orders/orderSource";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || (!hasPermission(user, "orders:view") && !canFulfillOrders(user))) {
+    if (!user || !canViewWebsiteOrders(user)) {
       return NextResponse.json({ error: "Unauthorized access to website orders" }, { status: 403 });
     }
 

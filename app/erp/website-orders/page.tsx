@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import {
   getErpUser,
   getActiveErpStore,
-  hasPermission,
-  canFulfillOrders,
+  canViewWebsiteOrders,
+  canManageWebsiteOrders,
   getDefaultLandingPage,
 } from "@/lib/erp/context";
 import { WebsiteOrdersView } from "@/components/erp/WebsiteOrdersView";
@@ -27,16 +27,21 @@ export default async function ErpWebsiteOrdersPage() {
     redirect("/account/login?redirect=/erp/website-orders");
   }
 
-  if (!hasPermission(user, "orders:view") && !canFulfillOrders(user)) {
+  if (!canViewWebsiteOrders(user)) {
     return (
       <AccessDenied
         moduleName="Website Orders"
-        requiredPermission="orders:view"
+        requiredPermission="website_orders:view"
         userRole={user.customRole?.displayName || user.role}
         landingPage={getDefaultLandingPage(user)}
       />
     );
   }
 
-  return <WebsiteOrdersView storeContext={storeData.context} />;
+  return (
+    <WebsiteOrdersView
+      storeContext={storeData.context}
+      canManageOrders={canManageWebsiteOrders(user)}
+    />
+  );
 }

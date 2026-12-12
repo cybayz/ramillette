@@ -7,7 +7,7 @@ import { InventoryTransactionType } from "@prisma/client";
 export async function POST(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || !canManageInventory(user.role)) {
+    if (!user || !canManageInventory(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient inventory management permissions" }, { status: 403 });
     }
 

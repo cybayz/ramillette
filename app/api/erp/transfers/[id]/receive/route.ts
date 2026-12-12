@@ -14,7 +14,7 @@ interface Props {
 export async function POST(request: Request, { params }: Props) {
   try {
     const user = await getErpUser();
-    if (!user || !canManageInventory(user.role)) {
+    if (!user || !canManageInventory(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient inventory permissions" }, { status: 403 });
     }
 

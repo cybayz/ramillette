@@ -5,7 +5,7 @@ import { getErpUser, getActiveErpStore, canViewReports } from "@/lib/erp/context
 export async function GET(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || !canViewReports(user.role)) {
+    if (!user || !canViewReports(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient reporting permissions" }, { status: 403 });
     }
 

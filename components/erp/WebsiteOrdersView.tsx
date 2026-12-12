@@ -78,6 +78,7 @@ interface WebsiteOrdersViewProps {
     countryCode: string;
     currency: string;
   };
+  canManageOrders?: boolean;
 }
 
 const STATUS_BADGE: Record<string, string> = {
@@ -90,7 +91,10 @@ const STATUS_BADGE: Record<string, string> = {
   REFUNDED: "bg-neutral-800 text-neutral-300 border-neutral-700",
 };
 
-export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
+export function WebsiteOrdersView({
+  storeContext,
+  canManageOrders = false,
+}: WebsiteOrdersViewProps) {
   const [orders, setOrders] = useState<WebsiteOrder[]>([]);
   const [summary, setSummary] = useState({
     totalCount: 0,
@@ -105,6 +109,7 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<WebsiteOrder | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     try {
@@ -164,6 +169,36 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
       alert(`Accept Order Error: ${err.message}`);
     } finally {
       setAcceptingId(null);
+    }
+  };
+
+  const handleUpdateOrderStatus = async (ord: WebsiteOrder, newStatus: string) => {
+    try {
+      setUpdatingStatusId(ord.id);
+      const res = await fetch(`/api/erp/website-orders/${ord.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update order status");
+      }
+      await loadOrders();
+      setSelectedOrder((prev) =>
+        prev && prev.id === ord.id
+          ? {
+              ...prev,
+              status: newStatus,
+              inventoryDeductedAt:
+                data.order?.inventoryDeductedAt ?? prev.inventoryDeductedAt,
+            }
+          : prev
+      );
+    } catch (err: any) {
+      alert(`Status Update Error: ${err.message}`);
+    } finally {
+      setUpdatingStatusId(null);
     }
   };
 
@@ -420,17 +455,19 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
 
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {["PENDING", "CONFIRMED"].includes(ord.status) && !ord.inventoryDeductedAt && (
-                          <button
-                            type="button"
-                            onClick={() => handleAcceptOrder(ord)}
-                            disabled={acceptingId === ord.id}
-                            className="px-2.5 py-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                          >
-                            <CheckCircle2 size={12} />
-                            <span>{acceptingId === ord.id ? "Accepting..." : "Accept"}</span>
-                          </button>
-                        )}
+                        {canManageOrders &&
+                          ["PENDING", "CONFIRMED"].includes(ord.status) &&
+                          !ord.inventoryDeductedAt && (
+                            <button
+                              type="button"
+                              onClick={() => handleAcceptOrder(ord)}
+                              disabled={acceptingId === ord.id}
+                              className="px-2.5 py-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 size={12} />
+                              <span>{acceptingId === ord.id ? "Accepting..." : "Accept"}</span>
+                            </button>
+                          )}
                         <button
                           type="button"
                           onClick={() => setSelectedOrder(ord)}
@@ -556,9 +593,50 @@ export function WebsiteOrdersView({ storeContext }: WebsiteOrdersViewProps) {
                   Total: {selectedOrder.currency} {selectedOrder.total.toFixed(2)}
                 </div>
               </div>
+
+              {canManageOrders && (
+                <div className="p-3 bg-[#181818] border border-[#2a2a2a] rounded-[6px] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                      Order Status Management
+                    </span>
+                    <span className="text-[11px] text-neutral-500">
+                      Accepting deducts stock once from the assigned branch.
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={selectedOrder.status}
+                      disabled={updatingStatusId === selectedOrder.id}
+                      onChange={(e) => handleUpdateOrderStatus(selectedOrder, e.target.value)}
+                      className="bg-[#242424] border border-[#3a3a3a] rounded-[6px] px-2.5 py-1.5 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      <option value="PENDING">PENDING</option>
+                      <option value="CONFIRMED">CONFIRMED</option>
+                      <option value="PROCESSING">PROCESSING</option>
+                      <option value="SHIPPED">SHIPPED</option>
+                      <option value="DELIVERED">DELIVERED</option>
+                      <option value="CANCELLED">CANCELLED</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="px-5 py-3 border-t border-[#2e2e2e] bg-[#181818] flex items-center justify-end gap-2">
+              {canManageOrders &&
+                ["PENDING", "CONFIRMED"].includes(selectedOrder.status) &&
+                !selectedOrder.inventoryDeductedAt && (
+                  <button
+                    type="button"
+                    onClick={() => handleAcceptOrder(selectedOrder)}
+                    disabled={acceptingId === selectedOrder.id}
+                    className="px-4 py-2 rounded-[6px] bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>{acceptingId === selectedOrder.id ? "Accepting..." : "Accept Order"}</span>
+                  </button>
+                )}
               <Link
                 href={`/erp/orders/${selectedOrder.id}/invoice`}
                 className="px-4 py-2 rounded-[6px] bg-[#faedcd] hover:bg-[#ebd59f] text-[#1c1c1c] font-black text-xs inline-flex items-center gap-1.5"

@@ -73,6 +73,8 @@ export function getUserPermissions(user: any): string[] {
       "pos:access",
       "orders:view",
       "orders:fulfill",
+      "website_orders:view",
+      "website_orders:manage",
       "inventory:view",
       "inventory:adjust",
       "transfers:manage",
@@ -96,6 +98,8 @@ export function getUserPermissions(user: any): string[] {
         "pos:access",
         "orders:view",
         "orders:fulfill",
+        "website_orders:view",
+        "website_orders:manage",
         "inventory:view",
         "inventory:adjust",
         "transfers:manage",
@@ -109,7 +113,7 @@ export function getUserPermissions(user: any): string[] {
     case Role.INVENTORY_MANAGER:
       return ["inventory:view", "inventory:adjust", "transfers:manage", "purchasing:manage"];
     case Role.FULFILLMENT_STAFF:
-      return ["orders:view", "orders:fulfill"];
+      return ["orders:view", "orders:fulfill", "website_orders:view", "website_orders:manage"];
     case Role.ACCOUNTANT:
       return ["reports:view", "inventory:view"];
     default:
@@ -232,7 +236,20 @@ export function canFulfillOrders(userOrRole: any): boolean {
     ];
     return allowed.includes(userOrRole as Role);
   }
-  return hasPermission(userOrRole, "orders:fulfill");
+  return hasPermission(userOrRole, "orders:fulfill") || hasPermission(userOrRole, "website_orders:manage");
+}
+
+export function canViewWebsiteOrders(user: any): boolean {
+  return (
+    hasPermission(user, "website_orders:view") ||
+    hasPermission(user, "website_orders:manage") ||
+    hasPermission(user, "orders:view") ||
+    hasPermission(user, "orders:fulfill")
+  );
+}
+
+export function canManageWebsiteOrders(user: any): boolean {
+  return hasPermission(user, "website_orders:manage") || hasPermission(user, "orders:fulfill");
 }
 
 export function canManageInventory(userOrRole: any): boolean {

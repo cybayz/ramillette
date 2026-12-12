@@ -26,7 +26,7 @@ interface PosSalePaymentInput {
 export async function POST(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || !canAccessPos(user.role)) {
+    if (!user || !canAccessPos(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient POS permissions" }, { status: 403 });
     }
 
@@ -276,7 +276,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   try {
     const user = await getErpUser();
-    if (!user || !canAccessPos(user.role)) {
+    if (!user || !canAccessPos(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient POS permissions" }, { status: 403 });
     }
 

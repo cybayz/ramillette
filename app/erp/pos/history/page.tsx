@@ -21,7 +21,7 @@ export default async function PosSalesHistoryPage() {
     redirect("/account/login?redirect=/erp/pos/history");
   }
 
-  if (!canAccessPos(user.role)) {
+  if (!canAccessPos(user)) {
     return (
       <AccessDenied
         moduleName="POS Order History & Invoices"

@@ -12,10 +12,12 @@ const ALL_SYSTEM_PERMISSIONS = [
     ],
   },
   {
-    category: "Online Fulfillment",
+    category: "Website Orders & Fulfillment",
     permissions: [
-      { key: "orders:view", label: "View Online Orders", description: "Access store-assigned incoming regional e-commerce orders (/erp/orders)" },
-      { key: "orders:fulfill", label: "Order Picking & Shipping", description: "Accept orders (reserve stock), mark picked, pack, and ship with courier tracking" },
+      { key: "website_orders:view", label: "View Website Orders", description: "View all online website orders, delivery details, and invoices (/erp/website-orders)" },
+      { key: "website_orders:manage", label: "Accept & Update Website Order Status", description: "Accept website orders (deducts store stock) and update order/delivery status (/erp/website-orders)" },
+      { key: "orders:view", label: "View Online Fulfillment Queue", description: "Access store-assigned incoming regional e-commerce fulfillment queue (/erp/orders)" },
+      { key: "orders:fulfill", label: "Order Picking, Packing & Shipping", description: "Pick, pack, and ship fulfillment orders with courier tracking" },
     ],
   },
   {

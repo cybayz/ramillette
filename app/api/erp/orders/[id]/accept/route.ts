@@ -10,7 +10,7 @@ interface Props {
 export async function POST(request: Request, { params }: Props) {
   try {
     const user = await getErpUser();
-    if (!user || !canFulfillOrders(user.role)) {
+    if (!user || !canFulfillOrders(user)) {
       return NextResponse.json({ error: "Unauthorized: Insufficient fulfillment permissions" }, { status: 403 });
     }
 

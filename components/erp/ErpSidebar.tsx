@@ -37,9 +37,12 @@ export function ErpSidebar({
 }: ErpSidebarProps) {
   const pathname = usePathname();
 
-  const hasPerm = (p?: string) => {
+  const hasPerm = (p?: string | string[]) => {
     if (!p) return true;
     if (isSuperAdmin || permissions.includes("*")) return true;
+    if (Array.isArray(p)) {
+      return p.some((perm) => permissions.includes(perm));
+    }
     return permissions.includes(p);
   };
 
@@ -76,7 +79,7 @@ export function ErpSidebar({
           label: "Website Orders",
           href: "/erp/website-orders",
           icon: Globe,
-          permission: "orders:view",
+          permission: ["website_orders:view", "website_orders:manage", "orders:view", "orders:fulfill"] as string[],
         },
       ],
     },

@@ -65,6 +65,7 @@ interface StaffUser {
 
 const LANDING_OPTIONS = [
   { value: "/erp/pos", label: "POS Register (/erp/pos)", hint: "Dedicated sales terminal for cashiers" },
+  { value: "/erp/website-orders", label: "Website Orders (/erp/website-orders)", hint: "View & manage customer website orders" },
   { value: "/erp/orders", label: "Online Fulfillment (/erp/orders)", hint: "Picking & packing queue for warehouse staff" },
   { value: "/erp/inventory", label: "Store Inventory (/erp/inventory)", hint: "Stock counts & ledger for stock managers" },
   { value: "/erp/transfers", label: "Stock Transfers (/erp/transfers)", hint: "Inter-store transfer logistics" },
