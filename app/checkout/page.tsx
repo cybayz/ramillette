@@ -339,8 +339,9 @@ export default function CheckoutPage() {
 
   const selectedStore = pickupStores.find((s) => s.id === selectedStoreId) || pickupStores[0] || null;
 
-  const hasGiftWrap = Boolean(isGift && selectedGiftWrapOption && Number(selectedGiftWrapOption.price) > 0);
-  const giftWrapAmount = (isGift && selectedGiftWrapOption && allowGiftWrap)
+  const effectiveIsGift = allowGiftWrap && isGift;
+  const hasGiftWrap = Boolean(effectiveIsGift && selectedGiftWrapOption && Number(selectedGiftWrapOption.price) > 0);
+  const giftWrapAmount = (effectiveIsGift && selectedGiftWrapOption)
     ? Number(selectedGiftWrapOption.price || 0)
     : 0;
 
@@ -574,11 +575,11 @@ export default function CheckoutPage() {
         couponCode: coupon?.code,
         pointsToRedeem: appliedLoyaltyPoints,
         loyaltyOtpToken: loyaltyVerificationToken,
-        isGift,
-        giftMessage: isGift && giftMessage.trim() ? giftMessage.trim() : undefined,
-        hasGiftWrap: isGift && hasGiftWrap && allowGiftWrap,
-        giftWrapOptionId: isGift && selectedGiftWrapOption ? selectedGiftWrapOption.id : undefined,
-        giftWrapName: isGift && selectedGiftWrapOption ? selectedGiftWrapOption.name : undefined,
+        isGift: effectiveIsGift,
+        giftMessage: effectiveIsGift && giftMessage.trim() ? giftMessage.trim() : undefined,
+        hasGiftWrap: effectiveIsGift && hasGiftWrap,
+        giftWrapOptionId: effectiveIsGift && selectedGiftWrapOption ? selectedGiftWrapOption.id : undefined,
+        giftWrapName: effectiveIsGift && selectedGiftWrapOption ? selectedGiftWrapOption.name : undefined,
         giftWrapFee: giftWrapAmount,
         items: items.map((i) => ({
           productId: i.productId,
@@ -1278,6 +1279,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Step 3: Gift Options & Personalization */}
+              {allowGiftWrap && (
               <div className="bg-white p-6 rounded-[8px] border border-[#e5e5e5] shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#f0ece1]">
                   <div className="flex items-center gap-2">
@@ -1499,11 +1501,14 @@ export default function CheckoutPage() {
                   </div>
                 )}
               </div>
+              )}
 
               {/* Step 4: Payment Method (Dynamic for QA, AE, BH) */}
               <div className="bg-white p-6 rounded-[8px] border border-[#e5e5e5] shadow-xs space-y-4">
                 <h2 className="text-base font-bold text-[#1c1c1c] pb-3 border-b border-[#f0ece1]">
-                  {isAr ? `4. طريقة الدفع (${config.name})` : `4. Payment Method (${config.name})`}
+                  {isAr
+                    ? `${allowGiftWrap ? "4" : "3"}. طريقة الدفع (${config.name})`
+                    : `${allowGiftWrap ? "4" : "3"}. Payment Method (${config.name})`}
                 </h2>
 
                 <div className="space-y-3">
@@ -1777,7 +1782,7 @@ export default function CheckoutPage() {
                 )}
 
                 {/* Gift Wrap / Gift Card Line Item in Summary */}
-                {isGift && (
+                {effectiveIsGift && (
                   <div className="flex justify-between items-center text-neutral-600 py-0.5">
                     <span className="flex items-center gap-1.5 truncate max-w-[210px]">
                       <Gift size={13} className="text-[#b6713e] shrink-0" />

@@ -299,11 +299,12 @@ export async function POST(request: Request) {
       availableGiftOptions = countryConfig.giftWrapOptions || [];
     }
 
+    const effectiveIsGift = Boolean(isGift && allowGiftWrap);
     let selectedWrapOpt: GiftWrapOption | undefined = undefined;
-    if (isGift && giftWrapOptionId) {
+    if (effectiveIsGift && giftWrapOptionId) {
       selectedWrapOpt = availableGiftOptions.find((opt) => opt.id === giftWrapOptionId && opt.active !== false);
     }
-    if (!selectedWrapOpt && isGift && hasGiftWrap) {
+    if (!selectedWrapOpt && effectiveIsGift && hasGiftWrap) {
       selectedWrapOpt = availableGiftOptions.find((opt) => opt.price > 0 && opt.active !== false) || {
         id: "paper-wrap",
         name: giftWrapName || "Classic Artisanal Paper Wrap",
@@ -312,10 +313,10 @@ export async function POST(request: Request) {
       };
     }
 
-    const giftWrapAmount = (isGift && selectedWrapOpt && allowGiftWrap) ? Number(selectedWrapOpt.price || 0) : 0;
-    const shouldApplyGiftWrap = Boolean(isGift && selectedWrapOpt && giftWrapAmount > 0);
-    const finalGiftWrapOptionId = isGift && selectedWrapOpt ? selectedWrapOpt.id : null;
-    const finalGiftWrapName = isGift && selectedWrapOpt ? selectedWrapOpt.name : null;
+    const giftWrapAmount = (effectiveIsGift && selectedWrapOpt) ? Number(selectedWrapOpt.price || 0) : 0;
+    const shouldApplyGiftWrap = Boolean(effectiveIsGift && selectedWrapOpt && giftWrapAmount > 0);
+    const finalGiftWrapOptionId = effectiveIsGift && selectedWrapOpt ? selectedWrapOpt.id : null;
+    const finalGiftWrapName = effectiveIsGift && selectedWrapOpt ? selectedWrapOpt.name : null;
 
     // 4b. Loyalty Program Calculation & OTP Verification
     const loyaltyEnabled = dbCountry?.loyaltyEnabled ?? countryConfig.loyaltyEnabled ?? true;
@@ -482,8 +483,8 @@ export async function POST(request: Request) {
           },
           deliveryNotes: deliveryNotes || null,
           adminNotes: appliedAutoOfferNote || null,
-          isGift: Boolean(isGift),
-          giftMessage: isGift && giftMessage ? String(giftMessage).trim() : null,
+          isGift: effectiveIsGift,
+          giftMessage: effectiveIsGift && giftMessage ? String(giftMessage).trim() : null,
           hasGiftWrap: shouldApplyGiftWrap,
           giftWrapOptionId: finalGiftWrapOptionId,
           giftWrapName: finalGiftWrapName,
