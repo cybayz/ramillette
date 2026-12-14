@@ -187,6 +187,7 @@ model Category {
 model Product {
   id                    String                 @id @default(cuid())
   name                  String
+  nameAr                String?
   slug                  String                 @unique
   description           String                 @db.Text
   shortDescription      String?                @db.Text

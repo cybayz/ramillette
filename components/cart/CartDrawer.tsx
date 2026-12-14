@@ -14,6 +14,8 @@ import { formatPrice } from "@/lib/utils";
 import { ShoppingBag, Trash2, ArrowRight, Plus, Coins } from "lucide-react";
 import { useCountryStore } from "@/lib/store/useCountryStore";
 import { useAutoOfferStore } from "@/lib/store/useAutoOfferStore";
+import { useLanguageStore } from "@/lib/store/useLanguageStore";
+import { getProductTitle } from "@/lib/i18n";
 import { resolveAutoApplyOffer } from "@/lib/coupons/autoApply";
 import { PayLaterCartButton } from "@/components/cart/PayLaterCartButton";
 
@@ -26,6 +28,8 @@ export function CartDrawer() {
   const isAr = Boolean(pathname?.startsWith("/ar"));
   const { country, config, loadCountries } = useCountryStore();
   const { offers: autoOffers, loadOffers: loadAutoOffers } = useAutoOfferStore();
+  const { language } = useLanguageStore();
+  const isDisplayAr = isAr || language === "ar";
 
   const {
     items,
@@ -249,14 +253,21 @@ export function CartDrawer() {
 
             {/* Cart Items List - Never squished, naturally scrollable */}
             <div className="divide-y divide-[#e5e5e5]">
-              {items.map((item) => (
+              {items.map((item) => {
+                const displayName = getProductTitle(
+                  item.name,
+                  item.slug,
+                  isDisplayAr ? "ar" : "en",
+                  item.nameAr
+                );
+                return (
                 <div key={item.id} className="py-3.5 flex gap-3.5 items-start">
                   {/* Image */}
                   <div className="relative w-20 h-20 rounded-[6px] bg-[#fbf9f5] overflow-hidden shrink-0 border border-[#e5e5e5]">
                     {item.image ? (
                       <Image
                         src={item.image}
-                        alt={item.name}
+                        alt={displayName}
                         fill
                         className="object-contain p-1"
                         sizes="80px"
@@ -271,11 +282,11 @@ export function CartDrawer() {
                   {/* Details */}
                   <div className="flex-1 min-w-0">
                     <Link
-                      href={`/product/${item.slug}`}
+                      href={`${isDisplayAr ? "/ar" : ""}/product/${item.slug}`}
                       onClick={closeCart}
                       className="text-sm font-semibold text-[#1c1c1c] hover:text-[#b6713e] transition-colors line-clamp-1"
                     >
-                      {item.name}
+                      {displayName}
                     </Link>
 
                     {item.variantName && (
@@ -311,7 +322,8 @@ export function CartDrawer() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Order note toggle */}

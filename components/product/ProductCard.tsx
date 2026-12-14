@@ -26,6 +26,7 @@ export interface CardVariant {
 export interface CardProduct {
   id: string;
   name: string;
+  nameAr?: string | null;
   slug: string;
   brand?: string;
   categoryName?: string;
@@ -198,7 +199,8 @@ export function ProductCard({
   // Localized product name and labels
   const isAr = isArabic || pathname?.startsWith("/ar") || language === "ar";
   const displayName = isAr
-    ? productArabicNames[product.slug] ||
+    ? (product.nameAr && product.nameAr.trim()) ||
+      productArabicNames[product.slug] ||
       productArabicNames[product.name] ||
       product.name
     : product.name;
@@ -234,6 +236,7 @@ export function ProductCard({
     toggleWishlist({
       productId: product.id,
       name: product.name,
+      nameAr: product.nameAr || null,
       slug: product.slug,
       price: currentPrice,
       image: primaryImage,
@@ -615,6 +618,7 @@ export function ProductCard({
                         productId: product.id,
                         variantId: finalVariant.id !== "default" ? finalVariant.id : undefined,
                         name: product.name,
+                        nameAr: product.nameAr || null,
                         variantName: finalVariant.name,
                         slug: product.slug,
                         price: finalVariant.price,

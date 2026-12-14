@@ -3,9 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Search, X, Loader2, ArrowRight, Sparkles } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import { useLanguageStore } from "@/lib/store/useLanguageStore";
+import { getProductTitle } from "@/lib/i18n";
 import { SuggestProductModal } from "@/components/product/SuggestProductModal";
 
 interface SearchModalProps {
@@ -15,6 +17,9 @@ interface SearchModalProps {
 
 export function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { language } = useLanguageStore();
+  const isAr = Boolean(pathname?.startsWith("/ar")) || language === "ar";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -146,10 +151,17 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
               <div className="pb-2 text-xs font-semibold text-neutral-500 uppercase tracking-wider">
                 Products ({results.length})
               </div>
-              {results.map((product) => (
+              {results.map((product) => {
+                const displayName = getProductTitle(
+                  product.name,
+                  product.slug,
+                  isAr ? "ar" : "en",
+                  product.nameAr
+                );
+                return (
                 <Link
                   key={product.id}
-                  href={`/product/${product.slug}`}
+                  href={`${isAr ? "/ar" : ""}/product/${product.slug}`}
                   onClick={onClose}
                   className="flex items-center gap-4 py-3 px-2 rounded-md hover:bg-[#fbf9f5] transition-colors group"
                 >
@@ -157,7 +169,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     {product.images[0]?.url ? (
                       <Image
                         src={product.images[0].url}
-                        alt={product.name}
+                        alt={displayName}
                         fill
                         className="object-contain p-1 group-hover:scale-105 transition-transform"
                         sizes="56px"
@@ -169,7 +181,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       {product.brand || "Ramillette"}
                     </p>
                     <p className="text-sm font-semibold text-[#1c1c1c] group-hover:text-[#b6713e] transition-colors truncate">
-                      {product.name}
+                      {displayName}
                     </p>
                     <p className="text-xs font-bold text-[#1c1c1c] mt-0.5">
                       {formatPrice(product.basePrice)}
@@ -180,7 +192,8 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     className="text-neutral-300 group-hover:text-[#b6713e] group-hover:translate-x-1 transition-all"
                   />
                 </Link>
-              ))}
+                );
+              })}
 
               <div className="pt-3">
                 <button

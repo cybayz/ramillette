@@ -88,6 +88,7 @@ export default async function EditProductPage({ params }: Props) {
   const formattedProduct: ProductFormData = {
     id: productRaw.id,
     name: productRaw.name,
+    nameAr: productRaw.nameAr || "",
     slug: productRaw.slug,
     description: productRaw.description,
     shortDescription: productRaw.shortDescription || "",

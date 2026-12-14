@@ -31,6 +31,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
   if (query) {
     where.OR = [
       { name: { contains: query, mode: "insensitive" } },
+      { nameAr: { contains: query, mode: "insensitive" } },
       { description: { contains: query, mode: "insensitive" } },
       { brand: { contains: query, mode: "insensitive" } },
     ];
@@ -64,6 +65,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
   const formatCard = (p: any) => ({
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr || null,
     slug: p.slug,
     brand: p.brand,
     categoryName: p.category?.name,

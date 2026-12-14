@@ -76,6 +76,7 @@ export interface CountryPriceItem {
 export interface ProductFormData {
   id?: string;
   name: string;
+  nameAr?: string;
   slug: string;
   description: string;
   shortDescription?: string;
@@ -131,6 +132,7 @@ export function ProductForm({
 
   // Basic Info State
   const [name, setName] = useState(initialData?.name || "");
+  const [nameAr, setNameAr] = useState(initialData?.nameAr || "");
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [brand, setBrand] = useState(initialData?.brand || "Ramillette");
   const [categoryId, setCategoryId] = useState(initialData?.categoryId || "");
@@ -367,6 +369,7 @@ export function ProductForm({
 
     const payload = {
       name: name.trim(),
+      nameAr: nameAr.trim() || null,
       slug: slug.trim() ? slugify(slug) : slugify(name),
       brand: brand.trim() || "Ramillette",
       categoryId: categoryId || null,
@@ -538,9 +541,9 @@ export function ProductForm({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
+          <div>
             <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
-              Fragrance Name *
+              Fragrance Name (English) *
             </label>
             <input
               type="text"
@@ -549,6 +552,20 @@ export function ProductForm({
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full text-xs px-3 py-2.5 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e] font-semibold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+              Arabic Name (الاسم بالعربية)
+            </label>
+            <input
+              type="text"
+              dir="rtl"
+              placeholder="مثال: عود الملكي الدوحة"
+              value={nameAr}
+              onChange={(e) => setNameAr(e.target.value)}
+              className="w-full text-xs px-3 py-2.5 border border-neutral-300 rounded focus:outline-none focus:border-[#b6713e] font-semibold text-right"
             />
           </div>
 

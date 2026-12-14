@@ -142,6 +142,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   const products = productsRaw.map((p) => ({
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr || null,
     slug: p.slug,
     brand: p.brand,
     categoryName: p.category?.name,

@@ -68,6 +68,7 @@ export async function PATCH(request: Request, { params }: Props) {
     const body = await request.json();
     const {
       name,
+      nameAr,
       slug: customSlug,
       description,
       shortDescription,
@@ -124,6 +125,7 @@ export async function PATCH(request: Request, { params }: Props) {
         where: { id },
         data: {
           ...(name !== undefined ? { name: name.trim() } : {}),
+          ...(nameAr !== undefined ? { nameAr: nameAr ? nameAr.trim() : null } : {}),
           slug: newSlug,
           ...(description !== undefined ? { description: description.trim() } : {}),
           ...(shortDescription !== undefined

@@ -13,6 +13,7 @@ import { resolvePaymentMethods, COUNTRIES, CountryCode, GiftWrapOption } from "@
 import { Button } from "@/components/ui/Button";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { formatPrice } from "@/lib/utils";
+import { getProductTitle } from "@/lib/i18n";
 import { CheckoutCoupons } from "@/components/checkout/CheckoutCoupons";
 import { CheckoutLoyaltyRewards } from "@/components/checkout/CheckoutLoyaltyRewards";
 import { PayLaterLogo } from "@/components/cart/PayLaterCartButton";
@@ -1639,13 +1640,20 @@ export default function CheckoutPage() {
 
               {/* Items List */}
               <div className="divide-y divide-[#f0ece1] max-h-72 overflow-y-auto pr-1">
-                {items.map((item, idx) => (
+                {items.map((item, idx) => {
+                  const displayName = getProductTitle(
+                    item.name,
+                    item.slug,
+                    isAr ? "ar" : "en",
+                    item.nameAr
+                  );
+                  return (
                   <div key={`${item.id || item.productId}-${idx}`} className="py-3 flex items-center gap-3">
                     <div className="relative w-14 h-14 bg-[#fbf9f5] rounded-[4px] border border-[#e5e5e5] overflow-hidden shrink-0">
                       {item.image ? (
                         <Image
                           src={item.image}
-                          alt={item.name}
+                          alt={displayName}
                           fill
                           className="object-contain p-1"
                           sizes="56px"
@@ -1654,7 +1662,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-[#1c1c1c] truncate">
-                        {item.name}
+                        {displayName}
                       </p>
                       {item.variantName && (
                         <p className="text-[11px] text-neutral-500">
@@ -1684,7 +1692,8 @@ export default function CheckoutPage() {
                       {formatPrice(item.price * item.quantity, country)}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Auto-Apply Offer Progress / Celebration */}

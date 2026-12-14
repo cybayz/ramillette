@@ -10,6 +10,7 @@ import { RegionalProductEditorModal } from "@/components/admin/RegionalProductEd
 interface AdminProduct {
   id: string;
   name: string;
+  nameAr?: string | null;
   slug: string;
   sku?: string | null;
   categoryName?: string;
@@ -34,6 +35,7 @@ export function ProductListTable({
   const filtered = products.filter(
     (p) =>
       p.name.toLowerCase().includes(query.toLowerCase()) ||
+      (p.nameAr && p.nameAr.includes(query)) ||
       (p.categoryName &&
         p.categoryName.toLowerCase().includes(query.toLowerCase())) ||
       (p.sku && p.sku.toLowerCase().includes(query.toLowerCase()))
@@ -133,6 +135,11 @@ export function ProductListTable({
                         >
                           {product.name}
                         </Link>
+                        {product.nameAr && (
+                          <span dir="rtl" className="block text-[11px] text-neutral-600 font-medium">
+                            {product.nameAr}
+                          </span>
+                        )}
                         {product.sku && (
                           <span className="block text-[11px] text-neutral-400 font-mono">
                             {product.sku}

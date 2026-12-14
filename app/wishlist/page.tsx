@@ -45,6 +45,7 @@ export default function WishlistPage() {
     addItem({
       productId: item.productId,
       name: item.name,
+      nameAr: item.nameAr || null,
       slug: item.slug,
       price: item.price,
       image: item.image,
@@ -141,7 +142,12 @@ export default function WishlistPage() {
         {/* Wishlist Grid: 2 columns on mobile (4 tiles fit on screen), 6-8 columns on desktop */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-6 2xl:grid-cols-8 gap-2.5 sm:gap-3.5 md:gap-4">
           {items.map((item) => {
-            const productName = getProductTitle(item.name, item.slug, language);
+            const productName = getProductTitle(
+              item.name,
+              item.slug,
+              language,
+              item.nameAr
+            );
 
             return (
               <div

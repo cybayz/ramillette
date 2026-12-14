@@ -23,6 +23,7 @@ export async function GET(request: Request) {
     if (query.trim()) {
       where.OR = [
         { name: { contains: query.trim(), mode: "insensitive" } },
+        { nameAr: { contains: query.trim(), mode: "insensitive" } },
         { description: { contains: query.trim(), mode: "insensitive" } },
         { brand: { contains: query.trim(), mode: "insensitive" } },
         { sku: { contains: query.trim(), mode: "insensitive" } },
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
       return {
         id: p.id,
         name: p.name,
+        nameAr: p.nameAr || null,
         slug: p.slug,
         description: p.description,
         brand: p.brand,

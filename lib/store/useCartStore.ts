@@ -8,6 +8,7 @@ export interface CartItem {
   productId: string;
   variantId?: string | null;
   name: string;
+  nameAr?: string | null;
   variantName?: string | null;
   slug: string;
   price: number;

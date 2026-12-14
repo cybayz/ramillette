@@ -49,6 +49,7 @@ export async function getHomeProducts() {
   const formatCard = (p: any) => ({
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr || null,
     slug: p.slug,
     brand: p.brand,
     categoryName: p.category?.name,

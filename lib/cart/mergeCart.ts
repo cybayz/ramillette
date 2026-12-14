@@ -126,6 +126,7 @@ export async function mergeUserCartAndWishlist(
       productId: ci.productId,
       variantId,
       name: ci.product.name,
+      nameAr: ci.product.nameAr || null,
       variantName: ci.variant?.name || "Standard",
       slug: ci.product.slug,
       price: Number(ci.price),
@@ -151,6 +152,7 @@ export async function mergeUserCartAndWishlist(
   const formattedWishlist = finalWishlist.map((w) => ({
     productId: w.productId,
     name: w.product.name,
+    nameAr: w.product.nameAr || null,
     slug: w.product.slug,
     price: Number(w.product.basePrice),
     image: w.product.images[0]?.url || "",

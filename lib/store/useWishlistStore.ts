@@ -4,6 +4,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 export interface WishlistItem {
   productId: string;
   name: string;
+  nameAr?: string | null;
   slug: string;
   price: number;
   image: string;

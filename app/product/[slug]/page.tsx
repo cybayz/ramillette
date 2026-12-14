@@ -8,6 +8,7 @@ import { ProductReviews } from "@/components/product/ProductReviews";
 import { RelatedProductsCarousel } from "@/components/product/RelatedProductsCarousel";
 import { ValueProps } from "@/components/home/ValueProps";
 import { TrackViewContent } from "@/components/analytics/TrackViewContent";
+import { getProductTitle } from "@/lib/i18n";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -124,6 +125,7 @@ export async function ProductDetailPageContent({
   const relatedProducts = rawRelatedProducts.map((p) => ({
     id: p.id,
     name: p.name,
+    nameAr: p.nameAr || null,
     slug: p.slug,
     brand: p.brand,
     categoryName: p.category?.name,
@@ -156,6 +158,7 @@ export async function ProductDetailPageContent({
   const formattedProduct = {
     id: product.id,
     name: product.name,
+    nameAr: product.nameAr || null,
     slug: product.slug,
     basePrice: Number(product.basePrice),
     compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
@@ -206,7 +209,9 @@ export async function ProductDetailPageContent({
               {isArabic ? "العطور" : "FRAGRANCES"}
             </Link>
             <span className="text-[#8b6534]/50">›</span>
-            <span className="text-[#1c1c1c] font-extrabold">{product.name}</span>
+            <span className="text-[#1c1c1c] font-extrabold">
+              {getProductTitle(product.name, product.slug, isArabic ? "ar" : "en", product.nameAr)}
+            </span>
           </div>
         </div>
 

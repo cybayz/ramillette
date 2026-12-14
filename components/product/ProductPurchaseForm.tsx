@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useLanguageStore } from "@/lib/store/useLanguageStore";
@@ -36,6 +36,7 @@ interface ProductPurchaseFormProps {
   product: {
     id: string;
     name: string;
+    nameAr?: string | null;
     slug: string;
     basePrice: number;
     compareAtPrice?: number | null;
@@ -59,10 +60,11 @@ export function ProductPurchaseForm({
   variants,
 }: ProductPurchaseFormProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { addItem, openCart } = useCartStore();
   const { language } = useLanguageStore();
   const { country, config } = useCountryStore();
-  const isArabic = language === "ar";
+  const isArabic = Boolean(pathname?.startsWith("/ar")) || language === "ar";
 
   // Resolve product and variants for active country
   const resolvedProd = React.useMemo(() => {
@@ -152,7 +154,12 @@ export function ProductPurchaseForm({
   }, [selectedVariant]);
 
   const currentPrice = selectedVariant.price;
-  const displayName = getProductTitle(product.name, product.slug, language);
+  const displayName = getProductTitle(
+    product.name,
+    product.slug,
+    isArabic ? "ar" : "en",
+    product.nameAr
+  );
   const reviewsCount = product.reviewsCount ?? 10;
 
   const handleAddToCart = () => {
@@ -160,6 +167,7 @@ export function ProductPurchaseForm({
       productId: product.id,
       variantId: selectedVariant.id !== "default" ? selectedVariant.id : undefined,
       name: product.name,
+      nameAr: product.nameAr || null,
       variantName: selectedVariant.name.replace(/'/g, ""),
       slug: product.slug,
       price: currentPrice,
@@ -175,6 +183,7 @@ export function ProductPurchaseForm({
       productId: product.id,
       variantId: selectedVariant.id !== "default" ? selectedVariant.id : undefined,
       name: product.name,
+      nameAr: product.nameAr || null,
       variantName: selectedVariant.name.replace(/'/g, ""),
       slug: product.slug,
       price: currentPrice,

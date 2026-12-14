@@ -53,6 +53,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const {
       name,
+      nameAr,
       slug: customSlug,
       description,
       shortDescription,
@@ -107,6 +108,7 @@ export async function POST(request: Request) {
       const p = await tx.product.create({
         data: {
           name: name.trim(),
+          nameAr: nameAr?.trim() || null,
           slug,
           description: description?.trim() || "",
           shortDescription: shortDescription?.trim() || null,

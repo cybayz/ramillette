@@ -350,9 +350,19 @@ export const translations = {
   },
 };
 
-export function getProductTitle(name: string, slug: string, lang: Language): string {
+export function getProductTitle(
+  name: string,
+  slug: string,
+  lang: Language,
+  nameAr?: string | null
+): string {
   if (lang === "ar") {
-    return productArabicNames[slug] || productArabicNames[name] || name;
+    return (
+      (nameAr && nameAr.trim()) ||
+      productArabicNames[slug] ||
+      productArabicNames[name] ||
+      name
+    );
   }
   return name;
 }

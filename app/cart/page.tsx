@@ -13,6 +13,8 @@ import { FreeShippingBar } from "@/components/ui/FreeShippingBar";
 import { AutoApplyOfferBanner } from "@/components/ui/AutoApplyOfferBanner";
 import { Button } from "@/components/ui/Button";
 import { formatPrice } from "@/lib/utils";
+import { useLanguageStore } from "@/lib/store/useLanguageStore";
+import { getProductTitle } from "@/lib/i18n";
 import { CheckoutCoupons } from "@/components/checkout/CheckoutCoupons";
 import {
   ShoppingBag,
@@ -31,7 +33,8 @@ import { PayLaterCartButton } from "@/components/cart/PayLaterCartButton";
 export default function CartPage() {
   const router = useRouter();
   const pathname = usePathname();
-  const isAr = Boolean(pathname?.startsWith("/ar"));
+  const { language } = useLanguageStore();
+  const isAr = Boolean(pathname?.startsWith("/ar")) || language === "ar";
 
   const {
     items,
@@ -181,7 +184,14 @@ export default function CartPage() {
 
               {/* Items List */}
               <div className="divide-y divide-[#e5e5e5]">
-                {items.map((item) => (
+                {items.map((item) => {
+                  const displayName = getProductTitle(
+                    item.name,
+                    item.slug,
+                    isAr ? "ar" : "en",
+                    item.nameAr
+                  );
+                  return (
                   <div
                     key={item.id}
                     className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center"
@@ -192,7 +202,7 @@ export default function CartPage() {
                         {item.image ? (
                           <Image
                             src={item.image}
-                            alt={item.name}
+                            alt={displayName}
                             fill
                             className="object-contain p-1"
                             sizes="80px"
@@ -201,10 +211,10 @@ export default function CartPage() {
                       </div>
                       <div>
                         <Link
-                          href={`/product/${item.slug}`}
+                          href={`${isAr ? "/ar" : ""}/product/${item.slug}`}
                           className="text-sm font-semibold text-[#1c1c1c] hover:text-[#b6713e] transition-colors line-clamp-1"
                         >
-                          {item.name}
+                          {displayName}
                         </Link>
                         {item.variantName && (
                           <p className="text-xs text-neutral-500 mt-0.5">
@@ -252,7 +262,8 @@ export default function CartPage() {
                       {formatPrice(item.price * item.quantity, country)}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
