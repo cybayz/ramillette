@@ -115,9 +115,11 @@ export function CustomersView({ storeContext }: CustomersViewProps) {
                         <Phone size={12} /> {cust.phone}
                       </span>
                     )}
-                    <span className="flex items-center gap-1">
-                      <Mail size={12} /> {cust.email}
-                    </span>
+                    {cust.email && !cust.email.endsWith(".ramillette.internal") && (
+                      <span className="flex items-center gap-1">
+                        <Mail size={12} /> {cust.email}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1 text-[11px] text-neutral-500 mt-1">
                     <MapPin size={11} /> {cust.city}, {cust.country}

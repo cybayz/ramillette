@@ -98,6 +98,7 @@ export default async function ErpOrderInvoicePage({ params }: ErpInvoicePageProp
     storePhone,
     cashierName: `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email,
     customerName: order.customerName,
+    customerPhone: order.customerPhone,
     createdAt: order.createdAt,
     items: order.items.map((it) => ({
       id: it.id,

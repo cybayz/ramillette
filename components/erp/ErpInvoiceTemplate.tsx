@@ -20,6 +20,7 @@ export interface ErpInvoiceData {
   storePhone?: string | null;
   cashierName?: string | null;
   customerName?: string | null;
+  customerPhone?: string | null;
   orderChannel?: string | null;
   createdAt?: string | Date;
   items: InvoiceItem[];
@@ -273,6 +274,12 @@ export function ErpInvoiceTemplate({
             <div className="flex justify-between items-center">
               <span>CUSTOMER</span>
               <span className="font-semibold">{receipt.customerName}</span>
+            </div>
+          )}
+          {receipt.customerPhone && (
+            <div className="flex justify-between items-center">
+              <span>PHONE</span>
+              <span className="font-semibold">{receipt.customerPhone}</span>
             </div>
           )}
           {receipt.orderChannel && receipt.orderChannel !== "Walk-in Customer" && (

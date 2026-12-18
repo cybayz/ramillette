@@ -1,9 +1,42 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import prisma from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
 import { getErpUser, getActiveErpStore, canAccessPos } from "@/lib/erp/context";
 import { recordPosSale } from "@/lib/inventory/inventoryService";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
+
+const GENERIC_CUSTOMER_NAMES = new Set([
+  "walk-in customer",
+  "online order",
+  "whatsapp order",
+  "",
+]);
+
+function normalizePhoneDigits(phone: string | null | undefined): string {
+  return (phone || "").replace(/\D/g, "");
+}
+
+function posPhonesMatch(candidate: string | null | undefined, queryDigits: string): boolean {
+  const candDigits = normalizePhoneDigits(candidate);
+  if (!candDigits || !queryDigits) return false;
+  if (candDigits === queryDigits) return true;
+  if (queryDigits.length >= 7 && candDigits.length >= 7) {
+    return (
+      candDigits.slice(-8) === queryDigits.slice(-8) ||
+      candDigits.endsWith(queryDigits) ||
+      queryDigits.endsWith(candDigits)
+    );
+  }
+  return candDigits.endsWith(queryDigits);
+}
+
+function splitFullName(fullName: string): { firstName: string; lastName: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: "Walk-in", lastName: "Customer" };
+  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
+  return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
+}
 
 interface PosSaleItemInput {
   productId: string;
@@ -70,7 +103,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sale must contain at least one item" }, { status: 400 });
     }
 
-    // 3. Validate Payments
+    // 3. Validate Customer Mobile Number & Payments
+    const trimmedPhone = customerPhone ? String(customerPhone).trim() : "";
+    const phoneDigits = normalizePhoneDigits(trimmedPhone);
+    if (!trimmedPhone || phoneDigits.length < 4) {
+      return NextResponse.json(
+        { error: "Customer mobile number is required" },
+        { status: 400 }
+      );
+    }
+
+    const finalCustomerName =
+      (customerName ? String(customerName).trim() : "") || orderChannel || "Walk-in Customer";
+
     if (!payments || !Array.isArray(payments) || payments.length === 0) {
       return NextResponse.json({ error: "At least one payment method is required" }, { status: 400 });
     }
@@ -117,8 +162,63 @@ export async function POST(request: Request) {
           orderChannelEnum = "ONLINE";
         }
 
+        const createdCustomerSearchTail =
+          phoneDigits.length >= 7 ? phoneDigits.slice(-8) : phoneDigits;
+
+        const candidateCustomers = await tx.user.findMany({
+          where: {
+            role: "CUSTOMER",
+            phone: { contains: createdCustomerSearchTail },
+          },
+          take: 10,
+        });
+
+        let customerRecord =
+          candidateCustomers.find((u) => posPhonesMatch(u.phone, phoneDigits)) || null;
+
+        const isCustomName = !GENERIC_CUSTOMER_NAMES.has(finalCustomerName.toLowerCase());
+
+        if (customerRecord) {
+          const existingName = `${customerRecord.firstName || ""} ${customerRecord.lastName || ""}`.trim();
+          const hasGenericExisting = GENERIC_CUSTOMER_NAMES.has(existingName.toLowerCase());
+          if (isCustomName && hasGenericExisting) {
+            const { firstName, lastName } = splitFullName(finalCustomerName);
+            customerRecord = await tx.user.update({
+              where: { id: customerRecord.id },
+              data: {
+                firstName,
+                lastName,
+                phone: customerRecord.phone || trimmedPhone,
+              },
+            });
+          } else if (!customerRecord.phone) {
+            customerRecord = await tx.user.update({
+              where: { id: customerRecord.id },
+              data: { phone: trimmedPhone },
+            });
+          }
+        } else {
+          const { firstName, lastName } = splitFullName(finalCustomerName);
+          let syntheticEmail = `pos.${phoneDigits}@pos.ramillette.internal`;
+          const emailTaken = await tx.user.findUnique({ where: { email: syntheticEmail } });
+          if (emailTaken) {
+            syntheticEmail = `pos.${phoneDigits}.${Date.now()}@pos.ramillette.internal`;
+          }
+          customerRecord = await tx.user.create({
+            data: {
+              email: syntheticEmail,
+              passwordHash: randomBytes(24).toString("hex"),
+              firstName,
+              lastName,
+              phone: trimmedPhone,
+              role: "CUSTOMER",
+            },
+          });
+        }
+
         const createdOrder = await tx.order.create({
           data: {
+            userId: customerRecord.id,
             orderNumber,
             channel: orderChannelEnum,
             status: "DELIVERED",
@@ -126,9 +226,13 @@ export async function POST(request: Request) {
             fulfillmentStatus: "FULFILLED",
             assignedStoreId: store.id,
             idempotencyKey: idempotencyKey || null,
-            customerName: customerName.trim(),
-            customerEmail: customerEmail?.trim() || `${orderNumber.toLowerCase()}@pos.ramillette.internal`,
-            customerPhone: customerPhone?.trim() || store.phone || "+974 6609 7444",
+            customerName: finalCustomerName,
+            customerEmail:
+              customerEmail?.trim() ||
+              (!customerRecord.email.endsWith(".ramillette.internal")
+                ? customerRecord.email
+                : `${orderNumber.toLowerCase()}@pos.ramillette.internal`),
+            customerPhone: trimmedPhone,
             shippingAddress: {
               type: "IN_STORE_PICKUP",
               channel: orderChannel,
@@ -363,6 +467,7 @@ export async function GET(request: Request) {
           storePhone: store.phone,
           cashierName: `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email,
           customerName: o.customerName,
+          customerPhone: o.customerPhone,
           createdAt: o.createdAt,
           items: o.items.map((it) => ({
             id: it.id,

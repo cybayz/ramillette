@@ -21,6 +21,10 @@ import {
   MessageCircle,
   Globe,
   Store,
+  Loader2,
+  UserCheck,
+  UserPlus,
+  Phone,
 } from "lucide-react";
 import { type ErpInvoiceData } from "@/components/erp/ErpInvoiceTemplate";
 import { ErpInvoiceModal } from "@/components/erp/ErpInvoiceModal";
@@ -57,6 +61,28 @@ interface CartLineItem {
   unitPrice: number;
 }
 
+interface LookedUpCustomer {
+  userId?: string | null;
+  name: string;
+  phone: string;
+  email?: string | null;
+  city?: string | null;
+  ordersCount: number;
+  posOrdersCount: number;
+  onlineOrdersCount: number;
+  totalSpent: number;
+  currency: string;
+  rewardPoints: number;
+  lastOrder?: {
+    orderNumber: string;
+    total: number;
+    currency: string;
+    channel: string;
+    createdAt: string;
+    itemsSummary: string;
+  } | null;
+}
+
 interface PosTerminalProps {
   storeContext: {
     storeId: string;
@@ -84,6 +110,11 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
   const [customerName, setCustomerName] = useState("Walk-in Customer");
   const [customerPhone, setCustomerPhone] = useState("");
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [customerPhoneError, setCustomerPhoneError] = useState<string | null>(null);
+  const [customerLookupLoading, setCustomerLookupLoading] = useState(false);
+  const [lookedUpCustomer, setLookedUpCustomer] = useState<LookedUpCustomer | null>(null);
+  const [customerLookupChecked, setCustomerLookupChecked] = useState(false);
+  const nameEditedManuallyRef = useRef(false);
 
   // Payment & Discount state (Amount or Percentage)
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -191,7 +222,8 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
   }, [storeContext.storeId]);
 
   // Open / Close Customer Selector Modal (F4)
-  const openCustomerModal = useCallback(() => {
+  const openCustomerModal = useCallback((errorMessage?: string) => {
+    nameEditedManuallyRef.current = false;
     setCustomerName((curr) => {
       if (
         curr === "Walk-in Customer" ||
@@ -202,13 +234,83 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
       }
       return curr;
     });
+    setCustomerPhoneError(typeof errorMessage === "string" ? errorMessage : null);
     setIsCustomerModalOpen(true);
   }, []);
 
-  const closeCustomerModal = useCallback(() => {
-    setCustomerName((curr) => (!curr.trim() ? orderChannel : curr));
+  const dismissCustomerModal = useCallback(() => {
+    setCustomerPhoneError(null);
+    setCustomerName((curr) => (!curr.trim() ? (lookedUpCustomer?.name || orderChannel) : curr));
     setIsCustomerModalOpen(false);
-  }, [orderChannel]);
+  }, [lookedUpCustomer?.name, orderChannel]);
+
+  const saveCustomerModal = useCallback(() => {
+    const trimmedPhone = customerPhone.trim();
+    const digits = trimmedPhone.replace(/\D/g, "");
+    if (!trimmedPhone || digits.length < 4) {
+      setCustomerPhoneError("Mobile number is compulsory. Please enter at least 4 digits.");
+      return;
+    }
+    setCustomerPhoneError(null);
+    setCustomerName((curr) => (!curr.trim() ? (lookedUpCustomer?.name || orderChannel) : curr));
+    setIsCustomerModalOpen(false);
+  }, [customerPhone, lookedUpCustomer?.name, orderChannel]);
+
+  const ensureCustomerPhoneForCheckout = useCallback(() => {
+    const trimmedPhone = customerPhone.trim();
+    const digits = trimmedPhone.replace(/\D/g, "");
+    if (!trimmedPhone || digits.length < 4) {
+      openCustomerModal("Customer mobile number is compulsory before billing.");
+      return false;
+    }
+    return true;
+  }, [customerPhone, openCustomerModal]);
+
+  // Debounced auto-lookup of returning customer by mobile number
+  useEffect(() => {
+    if (!isCustomerModalOpen) return;
+    const digits = customerPhone.replace(/\D/g, "");
+    if (digits.length < 4) {
+      setLookedUpCustomer(null);
+      setCustomerLookupChecked(false);
+      setCustomerLookupLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setCustomerLookupLoading(true);
+      try {
+        const res = await fetch(
+          `/api/erp/customers/lookup?phone=${encodeURIComponent(customerPhone.trim())}`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setCustomerLookupChecked(true);
+          if (data?.found && data.customer) {
+            setLookedUpCustomer(data.customer);
+            if (data.customer.name && !nameEditedManuallyRef.current) {
+              setCustomerName(data.customer.name);
+            }
+          } else {
+            setLookedUpCustomer(null);
+          }
+        }
+      } catch (err: unknown) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          console.error("POS customer lookup failed:", err);
+        }
+      } finally {
+        setCustomerLookupLoading(false);
+      }
+    }, 280);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [isCustomerModalOpen, customerPhone]);
 
   // Global Barcode Scanner Listener & Keyboard Shortcuts
   useEffect(() => {
@@ -231,7 +333,7 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
       // Hotkey F8: Open Payment
       if (e.key === "F8") {
         e.preventDefault();
-        if (cart.length > 0 && !isPaymentModalOpen) {
+        if (cart.length > 0 && !isPaymentModalOpen && ensureCustomerPhoneForCheckout()) {
           setIsPaymentModalOpen(true);
         }
         return;
@@ -251,7 +353,8 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
         setIsHistoryModalOpen(false);
         setIsCustomerModalOpen((isOpen) => {
           if (isOpen) {
-            setCustomerName((curr) => (!curr.trim() ? orderChannel : curr));
+            setCustomerPhoneError(null);
+            setCustomerName((curr) => (!curr.trim() ? (lookedUpCustomer?.name || orderChannel) : curr));
           }
           return false;
         });
@@ -408,6 +511,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
   // Submit POS Sale
   const handleCompleteSale = async () => {
     if (cart.length === 0) return;
+    if (!ensureCustomerPhoneForCheckout()) {
+      setIsPaymentModalOpen(false);
+      return;
+    }
 
     try {
       setIsProcessing(true);
@@ -461,6 +568,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
       setOrderChannel("Walk-in Customer");
       setCustomerName("Walk-in Customer");
       setCustomerPhone("");
+      setCustomerPhoneError(null);
+      setLookedUpCustomer(null);
+      setCustomerLookupChecked(false);
+      nameEditedManuallyRef.current = false;
       setCashTendered(0);
       setCardRef("");
       setIsPaymentModalOpen(false);
@@ -477,6 +588,7 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
   // Open Pay by Multiple Means modal
   const openSplitPaymentModal = () => {
     setIsPaymentModalOpen(false);
+    if (!ensureCustomerPhoneForCheckout()) return;
     setIsSplitPaymentModalOpen(true);
     if (splitPayments.length === 0) {
       setPartialAmount(totalAmount > 0 ? totalAmount.toFixed(2) : "");
@@ -550,6 +662,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
       alert("Cart is empty");
       return;
     }
+    if (!ensureCustomerPhoneForCheckout()) {
+      setIsSplitPaymentModalOpen(false);
+      return;
+    }
     if (!isSplitFullyPaid) {
       alert(
         `Please complete payment before finalizing. Remaining balance: ${storeContext.currency} ${splitRemainingBalance.toFixed(2)}`
@@ -605,6 +721,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
       setOrderChannel("Walk-in Customer");
       setCustomerName("Walk-in Customer");
       setCustomerPhone("");
+      setCustomerPhoneError(null);
+      setLookedUpCustomer(null);
+      setCustomerLookupChecked(false);
+      nameEditedManuallyRef.current = false;
       setSplitPayments([]);
       setPartialAmount("");
       setPartialRef("");
@@ -815,21 +935,30 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
               </div>
               <div
                 className="min-w-0 cursor-pointer group"
-                onClick={openCustomerModal}
-                title="Click to change customer name (F4)"
+                onClick={() => openCustomerModal()}
+                title="Click to enter customer mobile & name (F4)"
               >
                 <span className="text-xs font-bold text-white group-hover:text-[#faedcd] transition-colors truncate block">
                   {customerName}
                 </span>
-                <span className="text-[10px] text-neutral-400 block truncate">
-                  {customerPhone ? `${customerPhone} • ` : ""}{cashierName ? `Cashier: ${cashierName}` : "Standard In-Store Sale"}
+                <span className="text-[10px] block truncate">
+                  {customerPhone ? (
+                    <span className="text-neutral-400">
+                      {customerPhone}
+                      {cashierName ? ` • Cashier: ${cashierName}` : ""}
+                    </span>
+                  ) : (
+                    <span className="text-amber-400 font-semibold">
+                      Mobile No. required • Tap (F4)
+                    </span>
+                  )}
                 </span>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={openCustomerModal}
+              onClick={() => openCustomerModal()}
               className="text-[10px] font-bold text-[#faedcd] hover:underline px-2 py-1 rounded bg-[#2a2a2a] hover:bg-[#333333] transition-colors cursor-pointer shrink-0"
             >
               Change (F4)
@@ -1077,7 +1206,11 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
               </button>
 
               <button
-                onClick={() => setIsPaymentModalOpen(true)}
+                onClick={() => {
+                  if (ensureCustomerPhoneForCheckout()) {
+                    setIsPaymentModalOpen(true);
+                  }
+                }}
                 disabled={cart.length === 0}
                 className="col-span-3 py-2.5 rounded-[6px] bg-[#faedcd] hover:bg-[#ebd59f] text-[#1c1c1c] font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -1109,7 +1242,7 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
           <div className="bg-[#222222] border border-[#383838] rounded-[10px] w-full max-w-md p-5 shadow-2xl space-y-4">
             <div className="flex justify-between items-center border-b border-[#303030] pb-2">
               <h3 className="text-sm font-black text-white">Select Customer &amp; Channel (F4)</h3>
-              <button onClick={closeCustomerModal} className="text-neutral-400 hover:text-white cursor-pointer">
+              <button onClick={dismissCustomerModal} className="text-neutral-400 hover:text-white cursor-pointer">
                 <X size={16} />
               </button>
             </div>
@@ -1198,6 +1331,121 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                 </div>
               </div>
 
+              {/* Compulsory Mobile Number First */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-neutral-300">
+                    Mobile Number <span className="text-rose-400">*</span>
+                  </label>
+                  {customerLookupLoading && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-[#faedcd]">
+                      <Loader2 size={11} className="animate-spin" />
+                      <span>Searching customer...</span>
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Phone size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 pointer-events-none" />
+                  <input
+                    type="tel"
+                    autoFocus
+                    required
+                    value={customerPhone}
+                    onChange={(e) => {
+                      const nextPhone = e.target.value;
+                      setCustomerPhone(nextPhone);
+                      if (customerPhoneError) setCustomerPhoneError(null);
+                      if (nextPhone.replace(/\D/g, "").length < 4) {
+                        setLookedUpCustomer(null);
+                        setCustomerLookupChecked(false);
+                      }
+                      nameEditedManuallyRef.current = false;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        saveCustomerModal();
+                      }
+                    }}
+                    placeholder="+974 5500 1234"
+                    className={`w-full bg-[#1c1c1c] border rounded-[6px] pl-8 pr-8 py-2 text-xs text-white placeholder-neutral-600 focus:outline-hidden ${
+                      customerPhoneError
+                        ? "border-rose-500 focus:border-rose-400"
+                        : "border-[#333333] focus:border-[#faedcd]"
+                    }`}
+                  />
+                  {customerPhone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomerPhone("");
+                        setCustomerPhoneError(null);
+                        setLookedUpCustomer(null);
+                        setCustomerLookupChecked(false);
+                        nameEditedManuallyRef.current = false;
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
+                      title="Clear Mobile Number"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                {customerPhoneError && (
+                  <p className="text-[11px] text-rose-400 font-semibold mt-1">
+                    {customerPhoneError}
+                  </p>
+                )}
+
+                {/* Returning Customer Match Summary Card */}
+                {lookedUpCustomer && (
+                  <div className="mt-2 p-2.5 rounded-[7px] bg-emerald-950/35 border border-emerald-700/60 space-y-1.5 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
+                        <UserCheck size={13} />
+                        <span>Returning Customer Found</span>
+                      </span>
+                      <span className="text-[10px] font-mono font-bold bg-emerald-900/70 text-emerald-200 px-2 py-0.5 rounded">
+                        {lookedUpCustomer.ordersCount} {lookedUpCustomer.ordersCount === 1 ? "order" : "orders"} • {lookedUpCustomer.currency} {lookedUpCustomer.totalSpent.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="text-neutral-200 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px]">
+                      {lookedUpCustomer.name && (
+                        <span>
+                          Name: <strong className="text-white">{lookedUpCustomer.name}</strong>
+                        </span>
+                      )}
+                      {lookedUpCustomer.email && (
+                        <span className="text-neutral-400">{lookedUpCustomer.email}</span>
+                      )}
+                      {lookedUpCustomer.rewardPoints > 0 && (
+                        <span className="text-[#faedcd] font-semibold">
+                          {lookedUpCustomer.rewardPoints} pts
+                        </span>
+                      )}
+                    </div>
+                    {lookedUpCustomer.lastOrder && (
+                      <div className="text-[10px] text-neutral-400 pt-1 border-t border-emerald-800/40 truncate">
+                        Last order <span className="text-neutral-200 font-mono">#{lookedUpCustomer.lastOrder.orderNumber}</span>:{" "}
+                        {lookedUpCustomer.lastOrder.itemsSummary || `${lookedUpCustomer.lastOrder.currency} ${lookedUpCustomer.lastOrder.total.toFixed(2)}`}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!lookedUpCustomer &&
+                  !customerLookupLoading &&
+                  customerLookupChecked &&
+                  customerPhone.replace(/\D/g, "").length >= 6 && (
+                    <div className="mt-2 px-2.5 py-1.5 rounded-[6px] bg-[#181818] border border-[#303030] flex items-center gap-1.5 text-[10.5px] text-neutral-300">
+                      <UserPlus size={12} className="text-[#faedcd] shrink-0" />
+                      <span>New customer — name &amp; mobile number will be saved for next time.</span>
+                    </div>
+                  )}
+              </div>
+
+              {/* Customer Full Name Below Mobile Number */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-[11px] font-bold text-neutral-400">
@@ -1206,7 +1454,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                   {customerName && (
                     <button
                       type="button"
-                      onClick={() => setCustomerName("")}
+                      onClick={() => {
+                        nameEditedManuallyRef.current = true;
+                        setCustomerName("");
+                      }}
                       className="text-[10px] text-neutral-400 hover:text-rose-400 transition-colors cursor-pointer"
                     >
                       Clear
@@ -1216,7 +1467,6 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                 <div className="relative">
                   <input
                     type="text"
-                    autoFocus
                     value={customerName}
                     onFocus={() => {
                       if (
@@ -1227,14 +1477,26 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                         setCustomerName("");
                       }
                     }}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      nameEditedManuallyRef.current = true;
+                      setCustomerName(e.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        saveCustomerModal();
+                      }
+                    }}
                     placeholder={`e.g. Tariq Al-Kuwari (default: ${orderChannel})`}
                     className="w-full bg-[#1c1c1c] border border-[#333333] rounded-[6px] pl-3 pr-8 py-2 text-xs text-white placeholder-neutral-600 focus:outline-hidden focus:border-[#faedcd]"
                   />
                   {customerName && (
                     <button
                       type="button"
-                      onClick={() => setCustomerName("")}
+                      onClick={() => {
+                        nameEditedManuallyRef.current = true;
+                        setCustomerName("");
+                      }}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
                       title="Clear Name"
                     >
@@ -1242,19 +1504,6 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                     </button>
                   )}
                 </div>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-neutral-400 block mb-1">
-                  Phone Number {orderChannel === "WhatsApp Order" ? "(Recommended)" : "(Optional)"}
-                </label>
-                <input
-                  type="text"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="+974 5500 1234"
-                  className="w-full bg-[#1c1c1c] border border-[#333333] rounded-[6px] px-3 py-2 text-xs text-white placeholder-neutral-600 focus:outline-hidden focus:border-[#faedcd]"
-                />
               </div>
             </div>
 
@@ -1265,6 +1514,10 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
                   setOrderChannel("Walk-in Customer");
                   setCustomerName("Walk-in Customer");
                   setCustomerPhone("");
+                  setCustomerPhoneError(null);
+                  setLookedUpCustomer(null);
+                  setCustomerLookupChecked(false);
+                  nameEditedManuallyRef.current = false;
                   setIsCustomerModalOpen(false);
                 }}
                 className="flex-1 py-2 rounded bg-[#2e2e2e] text-xs font-bold text-neutral-300 hover:text-white cursor-pointer"
@@ -1273,7 +1526,7 @@ export function PosTerminal({ storeContext, cashierName }: PosTerminalProps) {
               </button>
               <button
                 type="button"
-                onClick={closeCustomerModal}
+                onClick={saveCustomerModal}
                 className="flex-1 py-2 rounded bg-[#faedcd] text-xs font-black text-[#1c1c1c] cursor-pointer hover:bg-[#ebd59f]"
               >
                 Save Details
