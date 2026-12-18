@@ -1,7 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import AboutUsPage from "@/app/pages/about-us/page";
-import ContactPage from "@/app/pages/contact/page";
+import { AboutUsContent } from "@/components/pages/AboutUsContent";
+import { ContactContent } from "@/components/pages/ContactContent";
 import WishlistPage from "@/app/pages/wishlist/page";
 import PrivacyPolicyPage from "@/app/pages/privacy-policy/page";
 import RefundPolicyPage from "@/app/pages/refund-policy/page";
@@ -9,8 +9,8 @@ import ReturnsPolicyPage from "@/app/pages/returns-policy/page";
 import TermsPage from "@/app/pages/term-and-services/page";
 import ExchangePolicyPage from "@/app/pages/exchange-policy/page";
 import CancellationPolicyPage from "@/app/pages/cancellation-policy/page";
-import FaqsPage from "@/app/pages/faqs/page";
-import HelpPage from "@/app/pages/help/page";
+import { FaqsContent } from "@/components/pages/FaqsContent";
+import { HelpCenterContent } from "@/components/pages/HelpCenterContent";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -45,9 +45,9 @@ export default async function ArabicPagesRouter({ params }: PageProps) {
 
   switch (slug) {
     case "about-us":
-      return <AboutUsPage />;
+      return <AboutUsContent isArabic={true} />;
     case "contact":
-      return <ContactPage />;
+      return <ContactContent isArabic={true} />;
     case "wishlist":
       return <WishlistPage />;
     case "privacy-policy":
@@ -66,9 +66,9 @@ export default async function ArabicPagesRouter({ params }: PageProps) {
       return <CancellationPolicyPage />;
     case "faqs":
     case "faq":
-      return <FaqsPage />;
+      return <FaqsContent isArabic={true} />;
     case "help":
-      return <HelpPage />;
+      return <HelpCenterContent isArabic={true} />;
     default:
       notFound();
   }
