@@ -1210,7 +1210,7 @@ export function StoreSettingsView({ countries: initialCountries, settings }: Sto
                 <p className="text-[10px] text-neutral-400 mt-1">
                   {paylaterEnvironment === "sandbox"
                     ? "In Sandbox mode, Outlet ID is automatically 1000000061."
-                    : "Storefront outlet ID (found in PayLater Portal under Settings → Integration or Outlets). Note: Merchant ID is 1683, Outlet ID is distinct."}
+                    : "Storefront Outlet ID (distinct from Merchant ID 1683 and Sandbox ID 1000000061). Check Admin → Generate QR Code / Payment Link or API Documentation in PayLater Portal, or request it from support@paylaterapp.com."}
                 </p>
               </div>
 

@@ -24,7 +24,7 @@ const SANDBOX_DEFAULTS = {
 const PROD_BASE_URL = "https://connect.paylaterapp.com";
 
 // Cached access token in memory
-let cachedToken: { token: string; expiresAt: number; env: string } | null = null;
+let cachedToken: { token: string; expiresAt: number; cacheKey: string } | null = null;
 
 /**
  * Retrieve PayLater configuration from database SiteSetting or fallback to defaults
@@ -90,16 +90,17 @@ export async function getPayLaterAccessToken(forcedEnv?: "sandbox" | "production
   const config = await getPayLaterConfig();
   const env = forcedEnv || config.environment;
 
-  // Use cached token if valid (buffer 30 seconds)
-  const now = Date.now();
-  if (cachedToken && cachedToken.env === env && cachedToken.expiresAt > now + 30000) {
-    return cachedToken.token;
-  }
-
   const isProd = env === "production";
   const baseUrl = isProd ? PROD_BASE_URL : SANDBOX_DEFAULTS.baseUrl;
   const clientId = isProd && config.clientId ? config.clientId : (isProd ? "merchant-1683" : SANDBOX_DEFAULTS.clientId);
   const clientSecret = isProd && config.clientSecret ? config.clientSecret : (isProd ? config.apiKey : SANDBOX_DEFAULTS.clientSecret);
+  const cacheKey = `${env}:${clientId}:${clientSecret.slice(-8)}`;
+
+  // Use cached token if valid (buffer 30 seconds)
+  const now = Date.now();
+  if (cachedToken && cachedToken.cacheKey === cacheKey && cachedToken.expiresAt > now + 30000) {
+    return cachedToken.token;
+  }
 
   if (!clientSecret) {
     throw new Error("PayLater production Client Secret is not configured. Please enter your secret in Admin Settings.");
@@ -134,7 +135,7 @@ export async function getPayLaterAccessToken(forcedEnv?: "sandbox" | "production
   cachedToken = {
     token,
     expiresAt: now + expiresIn * 1000,
-    env,
+    cacheKey,
   };
 
   return token;
@@ -161,8 +162,14 @@ export async function createPayLaterPaymentLink(params: CreateCheckoutLinkParams
   const checkoutUrl = `${baseUrl}/api/paylater/merchant-portal/v2/web-checkout`;
 
   const outletIdNum = isProd
-    ? parseInt(config.outletId || "", 10)
+    ? parseInt((config.outletId || "").trim(), 10)
     : parseInt(SANDBOX_DEFAULTS.outletId, 10);
+
+  if (isProd && (isNaN(outletIdNum) || String(outletIdNum) === SANDBOX_DEFAULTS.outletId)) {
+    throw new Error(
+      "PayLater Production Outlet ID is not configured (currently set to Sandbox ID 1000000061 or invalid). Please set your live PayLater Outlet ID in Admin Settings → PayLater."
+    );
+  }
 
   const payload = {
     outlet_id: isNaN(outletIdNum) ? 1000000061 : outletIdNum,
