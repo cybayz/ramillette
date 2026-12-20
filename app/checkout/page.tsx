@@ -237,6 +237,24 @@ export default function CheckoutPage() {
       if (method && method.toUpperCase() === "PAYLATER") {
         setPaymentMethod("PAYLATER");
       }
+
+      const urlError = params.get("error");
+      const cancelledOrderNumber = params.get("orderNumber");
+      if (urlError === "paylater_cancelled") {
+        setPaymentMethod("PAYLATER");
+        setErrorMessage(
+          isAr
+            ? "تم إلغاء الدفع عبر PayLater أو لم تكتمل العملية. لم يتم خصم أي مبلغ — يمكنك المحاولة مجدداً أو اختيار طريقة دفع أخرى."
+            : "Your PayLater payment was cancelled or not completed. No charge was made — you can try again or select another payment method."
+        );
+        if (cancelledOrderNumber) {
+          fetch("/api/paylater/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderNumber: cancelledOrderNumber }),
+          }).catch(() => {});
+        }
+      }
     }
 
     fetch("/api/auth/me")

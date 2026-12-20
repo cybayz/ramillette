@@ -390,10 +390,55 @@ export async function POST(request: Request) {
     const finalTotal = Math.max(0, calculatedSubtotal - discountAmount - pointsDiscountAmount + shippingFee + giftWrapAmount + taxAmount);
 
     // 5. Generate Human-readable Unique Order Number (e.g. RAM-QA-2609-8472)
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const dateStr = new Date().toISOString().slice(2, 7).replace("-", "");
-    const orderNumber = `RAM-${targetCountryCode}-${dateStr}-${randomSuffix}`;
+    let orderNumber = `RAM-${targetCountryCode}-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const taken = await prisma.order.findUnique({ where: { orderNumber }, select: { id: true } });
+      if (!taken) break;
+      orderNumber = `RAM-${targetCountryCode}-${dateStr}-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
     const pickupCode = isPickup ? generatePickupCode() : null;
+
+    // 5a. Pre-generate PayLater payment link BEFORE committing an Order or deducting stock/points
+    let paymentLinkUrl: string | null = null;
+    if (paymentMethod === "PAYLATER") {
+      try {
+        const plConfig = await (await import("@/lib/services/paylater")).getPayLaterConfig();
+        if (finalTotal < plConfig.minAmount) {
+          return NextResponse.json(
+            { error: `PayLater requires a minimum order value of ${plConfig.minAmount} ${countryConfig.currency}.` },
+            { status: 400 }
+          );
+        }
+        if (finalTotal > plConfig.maxAmount) {
+          return NextResponse.json(
+            { error: `PayLater maximum order limit is ${plConfig.maxAmount} ${countryConfig.currency}.` },
+            { status: 400 }
+          );
+        }
+
+        const origin = new URL(request.url).origin || "https://ramillette.com";
+        const successUrl = `${origin}/checkout/success?orderNumber=${orderNumber}`;
+        const failUrl = `${origin}/checkout?error=paylater_cancelled&orderNumber=${orderNumber}`;
+
+        const plResult = await createPayLaterPaymentLink({
+          orderId: orderNumber,
+          amount: finalTotal,
+          currency: countryConfig.currency,
+          successRedirectUrl: successUrl,
+          failRedirectUrl: failUrl,
+          expiryMinutes: 60,
+        });
+
+        paymentLinkUrl = plResult.paymentLinkUrl;
+      } catch (plErr: any) {
+        console.error("[PayLater] Checkout generation error:", plErr);
+        return NextResponse.json(
+          { error: plErr.message || "Failed to initiate PayLater checkout. Please try another payment method." },
+          { status: 400 }
+        );
+      }
+    }
 
     // 5b. Smart Order Fulfillment Routing to Store
     const fulfillmentStore = isPickup && pickupStoreRecord
@@ -745,47 +790,6 @@ export async function POST(request: Request) {
       customerEmail,
       customerPhone,
     });
-
-    // 7b. PayLater Payment Link Generation
-    let paymentLinkUrl: string | null = null;
-    if (paymentMethod === "PAYLATER") {
-      try {
-        const plConfig = await (await import("@/lib/services/paylater")).getPayLaterConfig();
-        if (finalTotal < plConfig.minAmount) {
-          return NextResponse.json(
-            { error: `PayLater requires a minimum order value of ${plConfig.minAmount} ${countryConfig.currency}.` },
-            { status: 400 }
-          );
-        }
-        if (finalTotal > plConfig.maxAmount) {
-          return NextResponse.json(
-            { error: `PayLater maximum order limit is ${plConfig.maxAmount} ${countryConfig.currency}.` },
-            { status: 400 }
-          );
-        }
-
-        const origin = new URL(request.url).origin || "https://ramillette.com";
-        const successUrl = `${origin}/checkout/success?orderNumber=${order.orderNumber}`;
-        const failUrl = `${origin}/checkout?error=paylater_cancelled&orderNumber=${order.orderNumber}`;
-
-        const plResult = await createPayLaterPaymentLink({
-          orderId: order.orderNumber,
-          amount: finalTotal,
-          currency: countryConfig.currency,
-          successRedirectUrl: successUrl,
-          failRedirectUrl: failUrl,
-          expiryMinutes: 60,
-        });
-
-        paymentLinkUrl = plResult.paymentLinkUrl;
-      } catch (plErr: any) {
-        console.error("[PayLater] Checkout generation error:", plErr);
-        return NextResponse.json(
-          { error: plErr.message || "Failed to initiate PayLater checkout. Please try another payment method." },
-          { status: 400 }
-        );
-      }
-    }
 
     // 8. Asynchronous Notifications: SMS and Email per Country (Skip immediate confirmation for PayLater until paid via webhook)
     if (paymentMethod !== "PAYLATER") {

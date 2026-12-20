@@ -1,6 +1,7 @@
 import prisma from "@/lib/db/prisma";
 import type { AdminOrder } from "@/components/admin/OrdersTable";
 import { WEBSITE_ORDER_WHERE, POS_ORDER_WHERE } from "@/lib/orders/orderSource";
+import { expireStalePayLaterOrders } from "@/lib/services/paylater/cleanup";
 
 export type AdminOrderSource = "WEBSITE" | "POS" | "ALL";
 
@@ -9,6 +10,8 @@ export type AdminOrderSource = "WEBSITE" | "POS" | "ALL";
  * filtered cleanly by Website checkout vs POS/ERP register source.
  */
 export async function getAdminOrders(source: AdminOrderSource = "ALL") {
+  await expireStalePayLaterOrders();
+
   const where =
     source === "WEBSITE"
       ? WEBSITE_ORDER_WHERE

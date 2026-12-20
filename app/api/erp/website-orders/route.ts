@@ -6,6 +6,7 @@ import {
   canViewWebsiteOrders,
 } from "@/lib/erp/context";
 import { WEBSITE_ORDER_WHERE } from "@/lib/orders/orderSource";
+import { expireStalePayLaterOrders } from "@/lib/services/paylater/cleanup";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -19,6 +20,8 @@ export async function GET(request: Request) {
     if (!storeContext) {
       return NextResponse.json({ error: "No active store context found" }, { status: 400 });
     }
+
+    await expireStalePayLaterOrders();
 
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get("scope") || "all"; // "all" | "store"

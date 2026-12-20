@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getPayLaterConfig, verifyPayLaterWebhookSignature } from "@/lib/services/paylater";
+import { cancelUnpaidPayLaterOrder } from "@/lib/services/paylater/cleanup";
 import { getEmailProvider } from "@/lib/services/email";
 import { CountryCode, getCountryConfig } from "@/lib/country/config";
 import { sendMetaCapiEvent } from "@/lib/analytics/meta-capi";
@@ -135,14 +136,18 @@ export async function POST(req: NextRequest) {
           console.error("[PayLater Webhook] Error sending order confirmation email:", emailErr);
         }
       }
-    } else if (normalizedStatus === "failed" || normalizedStatus === "3") {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          paymentStatus: "FAILED",
-        },
-      });
-      console.log(`[PayLater Webhook] Order #${order.orderNumber} marked payment FAILED via PayLater`);
+    } else if (
+      normalizedStatus === "failed" ||
+      normalizedStatus === "expired" ||
+      normalizedStatus === "cancelled" ||
+      normalizedStatus === "canceled" ||
+      normalizedStatus === "3"
+    ) {
+      await cancelUnpaidPayLaterOrder(
+        order.id,
+        `PayLater webhook reported status "${status}"`
+      );
+      console.log(`[PayLater Webhook] Order #${order.orderNumber} cancelled & payment marked FAILED via PayLater`);
     }
 
     return NextResponse.json({ message: "Webhook received successfully" }, { status: 200 });
