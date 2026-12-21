@@ -40,6 +40,7 @@ export async function POST(request: Request) {
       "whatsappPhoneNumberId",
       "whatsappWabaId",
       "whatsappAccessToken",
+      "whatsappWebhookVerifyToken",
       "whatsappFeedbackEnabled",
       "whatsappFeedbackOrderScope",
       "whatsappFeedbackDelayDays",
@@ -49,6 +50,10 @@ export async function POST(request: Request) {
       "whatsappFeedbackTemplateVars",
       "whatsappFeedbackDiscountPercent",
       "whatsappFeedbackReviewUrl",
+      "whatsappCouponTemplateName",
+      "whatsappCouponTemplateLanguage",
+      "whatsappCouponParameterFormat",
+      "whatsappCouponTemplateVars",
     ];
 
     const updates = [];

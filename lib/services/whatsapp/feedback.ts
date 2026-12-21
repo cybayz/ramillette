@@ -60,8 +60,64 @@ export function isOrderWithinFeedbackScope(
   return true;
 }
 
+export interface TemplateVariableContext {
+  productName?: string;
+  customerName?: string;
+  orderNumber?: string;
+  discountPercent?: string;
+  reviewUrl?: string;
+  couponCode?: string;
+  discountLabel?: string;
+  expiryDate?: string;
+}
+
 /**
- * Resolves template parameter values by variable name or positional index.
+ * Shared parameter resolver for both feedback review templates and reward coupon templates.
+ */
+export function buildTemplateBodyParameters(
+  vars: string[],
+  parameterFormat: "NAMED" | "POSITIONAL",
+  context: TemplateVariableContext
+): Array<{ name?: string; text: string }> {
+  const resolveValue = (varKey: string, idx: number): string => {
+    const lower = varKey.toLowerCase();
+    if (lower.includes("coupon") || lower.includes("promo") || lower === "code") {
+      return context.couponCode || "";
+    }
+    if (lower.includes("expir") || lower.includes("valid")) {
+      return context.expiryDate || "30 days";
+    }
+    if (lower.includes("customer") || lower === "name") {
+      return context.customerName || "Valued Customer";
+    }
+    if (lower.includes("product") || lower.includes("perfume") || lower.includes("item")) {
+      return context.productName || "your Ramillette perfume";
+    }
+    if (lower.includes("discount") || lower.includes("percent") || lower.includes("offer") || lower.includes("value")) {
+      return context.discountLabel || context.discountPercent || "10";
+    }
+    if (lower.includes("order")) {
+      return context.orderNumber || "";
+    }
+    if (lower.includes("review") || lower.includes("link") || lower.includes("url")) {
+      return context.reviewUrl || "https://ramillette.com";
+    }
+    if (lower === "1") return context.productName || context.customerName || "Valued Customer";
+    if (lower === "2") return context.couponCode || context.discountPercent || "10";
+    if (lower === "3") return context.discountLabel || context.reviewUrl || "10";
+    return idx === 0
+      ? context.customerName || context.productName || "Valued Customer"
+      : context.couponCode || context.discountPercent || "10";
+  };
+
+  return vars.map((varKey, idx) => ({
+    name: parameterFormat === "NAMED" ? varKey : undefined,
+    text: resolveValue(varKey, idx),
+  }));
+}
+
+/**
+ * Resolves template parameter values by variable name or positional index for feedback requests.
  */
 export function buildFeedbackBodyParameters(
   config: WhatsAppConfig,
@@ -71,32 +127,17 @@ export function buildFeedbackBodyParameters(
     orderNumber: string;
   }
 ): Array<{ name?: string; text: string }> {
-  const vars = config.feedbackTemplateVars;
-
-  const resolveValue = (varKey: string, idx: number): string => {
-    const lower = varKey.toLowerCase();
-    if (lower === "1" || lower.includes("product") || lower.includes("perfume") || lower.includes("item")) {
-      return context.productName;
+  return buildTemplateBodyParameters(
+    config.feedbackTemplateVars,
+    config.feedbackParameterFormat,
+    {
+      productName: context.productName,
+      customerName: context.customerName,
+      orderNumber: context.orderNumber,
+      discountPercent: config.feedbackDiscountPercent || "10",
+      reviewUrl: config.feedbackReviewUrl || "https://ramillette.com",
     }
-    if (lower === "2" || lower.includes("discount") || lower.includes("percent") || lower.includes("offer")) {
-      return config.feedbackDiscountPercent || "10";
-    }
-    if (lower.includes("customer") || lower === "name") {
-      return context.customerName || "Valued Customer";
-    }
-    if (lower.includes("order")) {
-      return context.orderNumber;
-    }
-    if (lower.includes("review") || lower.includes("link") || lower.includes("url") || lower === "3") {
-      return config.feedbackReviewUrl || "https://ramillette.com";
-    }
-    return idx === 0 ? context.productName : config.feedbackDiscountPercent || "10";
-  };
-
-  return vars.map((varKey, idx) => ({
-    name: config.feedbackParameterFormat === "NAMED" ? varKey : undefined,
-    text: resolveValue(varKey, idx),
-  }));
+  );
 }
 
 /**

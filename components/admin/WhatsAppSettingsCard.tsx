@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   MessageSquare,
   Save,
@@ -11,6 +12,7 @@ import {
   ShieldCheck,
   Clock,
   Copy,
+  ExternalLink,
 } from "lucide-react";
 
 interface MetaTemplateItem {
@@ -52,6 +54,10 @@ export function WhatsAppSettingsCard({ settings, stats }: WhatsAppSettingsCardPr
   const [wabaId, setWabaId] = useState(settings.whatsappWabaId || "888702550919137");
   const [accessToken, setAccessToken] = useState(settings.whatsappAccessToken || "");
   const [showToken, setShowToken] = useState(false);
+  const [webhookVerifyToken, setWebhookVerifyToken] = useState(
+    settings.whatsappWebhookVerifyToken || "ramillette_wa_verify_2026"
+  );
+  const [copiedWebhookUrl, setCopiedWebhookUrl] = useState(false);
 
   const [orderScope, setOrderScope] = useState<"WEBSITE" | "ERP" | "BOTH">(
     (settings.whatsappFeedbackOrderScope as "WEBSITE" | "ERP" | "BOTH") || "WEBSITE"
@@ -157,6 +163,7 @@ export function WhatsAppSettingsCard({ settings, stats }: WhatsAppSettingsCardPr
           whatsappPhoneNumberId: phoneNumberId.trim(),
           whatsappWabaId: wabaId.trim(),
           whatsappAccessToken: accessToken.trim(),
+          whatsappWebhookVerifyToken: webhookVerifyToken.trim() || "ramillette_wa_verify_2026",
           whatsappFeedbackEnabled: String(feedbackEnabled),
           whatsappFeedbackOrderScope: orderScope,
           whatsappFeedbackDelayDays: String(parsedDelay),
@@ -318,6 +325,14 @@ export function WhatsAppSettingsCard({ settings, stats }: WhatsAppSettingsCardPr
             )}
             <span>{runningQueue ? "Processing..." : "Send Due Now"}</span>
           </button>
+
+          <Link
+            href="/admin/whatsapp"
+            className="h-8 px-3 text-[11px] font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Open Reviews Dashboard</span>
+            <ExternalLink size={12} />
+          </Link>
         </div>
       </div>
 
@@ -492,29 +507,80 @@ export function WhatsAppSettingsCard({ settings, stats }: WhatsAppSettingsCardPr
               </p>
             </div>
 
-            <div className="pt-1">
-              <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
-                Cron Endpoint (For Delayed Sends)
-              </label>
-              <div className="flex gap-2">
+            <div className="pt-1 space-y-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                  Meta Webhook Callback URL (Live Delivery &amp; Failure Statuses)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/api/whatsapp/webhook`
+                        : "https://ramillette.com/api/whatsapp/webhook"
+                    }
+                    className="w-full text-[11px] px-2.5 py-1.5 border border-neutral-300 rounded bg-neutral-100 font-mono text-neutral-700 select-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const u =
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}/api/whatsapp/webhook`
+                          : "https://ramillette.com/api/whatsapp/webhook";
+                      navigator.clipboard.writeText(u);
+                      setCopiedWebhookUrl(true);
+                      setTimeout(() => setCopiedWebhookUrl(false), 2000);
+                    }}
+                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-neutral-300 rounded hover:bg-neutral-50 flex items-center gap-1 shrink-0 cursor-pointer text-emerald-700"
+                  >
+                    {copiedWebhookUrl ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedWebhookUrl ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                  Webhook Verify Token
+                </label>
                 <input
                   type="text"
-                  readOnly
-                  value={
-                    typeof window !== "undefined"
-                      ? `${window.location.origin}/api/cron/whatsapp-feedback`
-                      : "https://ramillette.com/api/cron/whatsapp-feedback"
-                  }
-                  className="w-full text-[11px] px-2.5 py-1.5 border border-neutral-300 rounded bg-neutral-100 font-mono text-neutral-700 select-all"
+                  value={webhookVerifyToken}
+                  onChange={(e) => setWebhookVerifyToken(e.target.value)}
+                  className="w-full text-[11px] px-2.5 py-1.5 border border-neutral-300 rounded bg-white font-mono focus:outline-none focus:border-emerald-600"
                 />
-                <button
-                  type="button"
-                  onClick={handleCopyCronUrl}
-                  className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-neutral-300 rounded hover:bg-neutral-50 flex items-center gap-1 shrink-0 cursor-pointer text-emerald-700"
-                >
-                  {copiedCronUrl ? <Check size={12} /> : <Copy size={12} />}
-                  <span>{copiedCronUrl ? "Copied" : "Copy"}</span>
-                </button>
+                <p className="text-[10px] text-neutral-400 mt-1">
+                  Paste Callback URL &amp; Verify Token into Meta App &rarr; WhatsApp &rarr; Configuration (subscribe to <code className="bg-neutral-100 px-1 rounded">messages</code>) to see live Delivered / Read / Failed codes.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                  Cron Endpoint (For Delayed Sends)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/api/cron/whatsapp-feedback`
+                        : "https://ramillette.com/api/cron/whatsapp-feedback"
+                    }
+                    className="w-full text-[11px] px-2.5 py-1.5 border border-neutral-300 rounded bg-neutral-100 font-mono text-neutral-700 select-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyCronUrl}
+                    className="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-neutral-300 rounded hover:bg-neutral-50 flex items-center gap-1 shrink-0 cursor-pointer text-emerald-700"
+                  >
+                    {copiedCronUrl ? <Check size={12} /> : <Copy size={12} />}
+                    <span>{copiedCronUrl ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

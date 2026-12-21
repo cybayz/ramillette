@@ -63,6 +63,8 @@ export function cleanPhoneNumber(phone: string, countryCode: string = "QA"): str
 
   if (cleaned.startsWith("+")) {
     cleaned = cleaned.substring(1);
+  } else if (cleaned.startsWith("00")) {
+    cleaned = cleaned.substring(2);
   }
 
   // Prepend default GCC country dialing codes if no international prefix

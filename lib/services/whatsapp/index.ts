@@ -12,6 +12,7 @@ export interface WhatsAppConfig {
   phoneNumberId: string;
   wabaId: string;
   accessToken: string;
+  webhookVerifyToken: string;
   feedbackEnabled: boolean;
   feedbackOrderScope: WhatsAppOrderScope;
   feedbackDelayDays: number;
@@ -21,6 +22,10 @@ export interface WhatsAppConfig {
   feedbackTemplateVars: string[];
   feedbackDiscountPercent: string;
   feedbackReviewUrl: string;
+  couponTemplateName: string;
+  couponTemplateLanguage: string;
+  couponParameterFormat: WhatsAppParameterFormat;
+  couponTemplateVars: string[];
 }
 
 export interface MetaTemplateSummary {
@@ -44,15 +49,18 @@ export interface WhatsAppSendResult {
   raw?: unknown;
 }
 
-function parseTemplateVars(raw?: string | null): string[] {
+function parseTemplateVars(
+  raw?: string | null,
+  fallback: string[] = ["product_name", "discount_percent"]
+): string[] {
   if (!raw || !raw.trim()) {
-    return ["product_name", "discount_percent"];
+    return fallback;
   }
   const list = raw
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return list.length > 0 ? list : ["product_name", "discount_percent"];
+  return list.length > 0 ? list : fallback;
 }
 
 /**
@@ -65,6 +73,7 @@ export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
     "whatsappPhoneNumberId",
     "whatsappWabaId",
     "whatsappAccessToken",
+    "whatsappWebhookVerifyToken",
     "whatsappFeedbackEnabled",
     "whatsappFeedbackOrderScope",
     "whatsappFeedbackDelayDays",
@@ -74,6 +83,10 @@ export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
     "whatsappFeedbackTemplateVars",
     "whatsappFeedbackDiscountPercent",
     "whatsappFeedbackReviewUrl",
+    "whatsappCouponTemplateName",
+    "whatsappCouponTemplateLanguage",
+    "whatsappCouponParameterFormat",
+    "whatsappCouponTemplateVars",
   ];
 
   const rows = await prisma.siteSetting.findMany({
@@ -93,6 +106,10 @@ export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
   const feedbackParameterFormat: WhatsAppParameterFormat =
     rawFormat === "POSITIONAL" ? "POSITIONAL" : "NAMED";
 
+  const rawCouponFormat = (map.whatsappCouponParameterFormat || "NAMED").toUpperCase();
+  const couponParameterFormat: WhatsAppParameterFormat =
+    rawCouponFormat === "POSITIONAL" ? "POSITIONAL" : "NAMED";
+
   const parsedDelay = Number.parseInt(map.whatsappFeedbackDelayDays || "0", 10);
   const feedbackDelayDays = Number.isFinite(parsedDelay) && parsedDelay >= 0 ? parsedDelay : 0;
 
@@ -101,15 +118,31 @@ export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
     phoneNumberId: (map.whatsappPhoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
     wabaId: (map.whatsappWabaId || process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || "888702550919137").trim(),
     accessToken: (map.whatsappAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || "").trim(),
+    webhookVerifyToken: (
+      map.whatsappWebhookVerifyToken ||
+      process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN ||
+      "ramillette_wa_verify_2026"
+    ).trim(),
     feedbackEnabled: map.whatsappFeedbackEnabled !== "false",
     feedbackOrderScope,
     feedbackDelayDays,
     feedbackTemplateName: (map.whatsappFeedbackTemplateName || "feedback").trim(),
     feedbackTemplateLanguage: (map.whatsappFeedbackTemplateLanguage || "en").trim(),
     feedbackParameterFormat,
-    feedbackTemplateVars: parseTemplateVars(map.whatsappFeedbackTemplateVars),
+    feedbackTemplateVars: parseTemplateVars(map.whatsappFeedbackTemplateVars, [
+      "product_name",
+      "discount_percent",
+    ]),
     feedbackDiscountPercent: (map.whatsappFeedbackDiscountPercent || "10").trim(),
     feedbackReviewUrl: (map.whatsappFeedbackReviewUrl || "").trim(),
+    couponTemplateName: (map.whatsappCouponTemplateName || "").trim(),
+    couponTemplateLanguage: (map.whatsappCouponTemplateLanguage || "en").trim(),
+    couponParameterFormat,
+    couponTemplateVars: parseTemplateVars(map.whatsappCouponTemplateVars, [
+      "customer_name",
+      "coupon_code",
+      "discount_percent",
+    ]),
   };
 }
 
