@@ -12,6 +12,7 @@ import {
   findOptimalFulfillmentStore,
 } from "@/lib/inventory/inventoryService";
 import { handleOrderMarkedDelivered } from "@/lib/services/whatsapp/feedback";
+import { ALLOWED_PAYMENT_STATUSES } from "@/lib/orders/paymentCollection";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -39,10 +40,13 @@ export async function PATCH(request: Request, { params }: Props) {
     const storeContext = await getActiveErpStore();
     const { id } = await params;
     const body = await request.json();
-    const { status, carrierName, trackingNumber, trackingUrl } = body;
+    const { status, paymentStatus, carrierName, trackingNumber, trackingUrl } = body;
 
     if (status && !ALLOWED_STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid order status" }, { status: 400 });
+    }
+    if (paymentStatus && !ALLOWED_PAYMENT_STATUSES.includes(paymentStatus)) {
+      return NextResponse.json({ error: "Invalid payment status" }, { status: 400 });
     }
 
     const existing = await prisma.order.findUnique({
@@ -85,6 +89,7 @@ export async function PATCH(request: Request, { params }: Props) {
 
     const dataToUpdate: Record<string, any> = {
       ...(status ? { status } : {}),
+      ...(paymentStatus ? { paymentStatus } : {}),
       ...(carrierName !== undefined
         ? { carrierName: carrierName ? String(carrierName).trim() : null }
         : {}),
@@ -174,8 +179,8 @@ export async function PATCH(request: Request, { params }: Props) {
       entityId: updated.id,
       storeId: targetStoreId || undefined,
       summary: `Updated website order #${updated.orderNumber} status to ${updated.status}`,
-      oldValue: { status: existing.status },
-      newValue: { status: updated.status },
+      oldValue: { status: existing.status, paymentStatus: existing.paymentStatus },
+      newValue: { status: updated.status, paymentStatus: updated.paymentStatus },
     });
 
     if (existing.status !== "DELIVERED" && updated.status === "DELIVERED") {

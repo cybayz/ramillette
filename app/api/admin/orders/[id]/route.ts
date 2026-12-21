@@ -8,6 +8,7 @@ import {
   findOptimalFulfillmentStore,
 } from "@/lib/inventory/inventoryService";
 import { handleOrderMarkedDelivered } from "@/lib/services/whatsapp/feedback";
+import { ALLOWED_PAYMENT_STATUSES } from "@/lib/orders/paymentCollection";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -46,7 +47,12 @@ export async function PATCH(request: Request, { params }: Props) {
 
     const dataToUpdate: any = {};
     if (status) dataToUpdate.status = status;
-    if (paymentStatus) dataToUpdate.paymentStatus = paymentStatus;
+    if (paymentStatus) {
+      if (!ALLOWED_PAYMENT_STATUSES.includes(paymentStatus)) {
+        return NextResponse.json({ error: "Invalid payment status" }, { status: 400 });
+      }
+      dataToUpdate.paymentStatus = paymentStatus;
+    }
     if (fulfillmentStatus) dataToUpdate.fulfillmentStatus = fulfillmentStatus;
     if (adminNotes !== undefined) dataToUpdate.adminNotes = adminNotes ? String(adminNotes).trim() : null;
     if (trackingNumber !== undefined) dataToUpdate.trackingNumber = trackingNumber ? trackingNumber.trim() : null;
@@ -168,15 +174,17 @@ export async function PATCH(request: Request, { params }: Props) {
       await prisma.$executeRawUnsafe(
         `UPDATE "Order" SET 
           "status" = COALESCE($1::"OrderStatus", "status"),
-          "fulfillmentStatus" = COALESCE($2::"FulfillmentStatus", "fulfillmentStatus"),
-          "carrierName" = $3,
-          "trackingNumber" = $4,
-          "trackingUrl" = $5,
-          "shippedAt" = $6,
-          "adminNotes" = COALESCE($7, "adminNotes"),
+          "paymentStatus" = COALESCE($2::"PaymentStatus", "paymentStatus"),
+          "fulfillmentStatus" = COALESCE($3::"FulfillmentStatus", "fulfillmentStatus"),
+          "carrierName" = $4,
+          "trackingNumber" = $5,
+          "trackingUrl" = $6,
+          "shippedAt" = $7,
+          "adminNotes" = COALESCE($8, "adminNotes"),
           "updatedAt" = NOW()
-        WHERE "id" = $8`,
+        WHERE "id" = $9`,
         dataToUpdate.status || null,
+        dataToUpdate.paymentStatus || null,
         dataToUpdate.fulfillmentStatus || null,
         dataToUpdate.carrierName || null,
         dataToUpdate.trackingNumber || null,
@@ -203,6 +211,7 @@ export async function PATCH(request: Request, { params }: Props) {
         newValue: {
           orderNumber: updated.orderNumber,
           status: updated.status,
+          paymentStatus: updated.paymentStatus,
           fulfillmentStatus: updated.fulfillmentStatus,
           carrierName: updated.carrierName,
           trackingNumber: updated.trackingNumber,

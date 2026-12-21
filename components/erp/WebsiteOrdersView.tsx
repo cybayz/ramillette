@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   TrendingUp,
 } from "lucide-react";
+import { isPayOnDeliveryPending } from "@/lib/orders/paymentCollection";
+import { PaymentCollectionModal } from "@/components/orders/PaymentCollectionModal";
 
 interface WebsiteOrderItem {
   id: string;
@@ -110,6 +112,8 @@ export function WebsiteOrdersView({
   const [selectedOrder, setSelectedOrder] = useState<WebsiteOrder | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [paymentCollectionOrder, setPaymentCollectionOrder] = useState<WebsiteOrder | null>(null);
+  const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     try {
@@ -172,13 +176,20 @@ export function WebsiteOrdersView({
     }
   };
 
-  const handleUpdateOrderStatus = async (ord: WebsiteOrder, newStatus: string) => {
+  const executeStatusUpdate = async (
+    ord: WebsiteOrder,
+    newStatus: string,
+    markPaid: boolean = false
+  ) => {
     try {
       setUpdatingStatusId(ord.id);
       const res = await fetch(`/api/erp/website-orders/${ord.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({
+          status: newStatus,
+          ...(markPaid ? { paymentStatus: "PAID" } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -190,16 +201,49 @@ export function WebsiteOrdersView({
           ? {
               ...prev,
               status: newStatus,
+              paymentStatus: data.order?.paymentStatus || (markPaid ? "PAID" : prev.paymentStatus),
               inventoryDeductedAt:
                 data.order?.inventoryDeductedAt ?? prev.inventoryDeductedAt,
             }
           : prev
       );
+      setPaymentCollectionOrder(null);
     } catch (err: any) {
       alert(`Status Update Error: ${err.message}`);
     } finally {
       setUpdatingStatusId(null);
     }
+  };
+
+  const handleMarkPaymentPaid = async (ord: WebsiteOrder) => {
+    try {
+      setUpdatingPaymentId(ord.id);
+      const res = await fetch(`/api/erp/website-orders/${ord.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentStatus: "PAID" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to mark payment received");
+      }
+      await loadOrders();
+      setSelectedOrder((prev) =>
+        prev && prev.id === ord.id ? { ...prev, paymentStatus: "PAID" } : prev
+      );
+    } catch (err: any) {
+      alert(`Payment Update Error: ${err.message}`);
+    } finally {
+      setUpdatingPaymentId(null);
+    }
+  };
+
+  const handleUpdateOrderStatus = async (ord: WebsiteOrder, newStatus: string) => {
+    if (newStatus === "DELIVERED" && isPayOnDeliveryPending(ord)) {
+      setPaymentCollectionOrder(ord);
+      return;
+    }
+    await executeStatusUpdate(ord, newStatus, false);
   };
 
   return (
@@ -586,8 +630,24 @@ export function WebsiteOrdersView({
               </div>
 
               <div className="p-3 bg-[#181818] border border-[#2a2a2a] rounded-[6px] flex flex-wrap items-center justify-between gap-2">
-                <div className="text-neutral-400">
-                  Payment: <strong className="text-white">{selectedOrder.paymentMethod}</strong> ({selectedOrder.paymentStatus})
+                <div className="flex items-center gap-2.5 text-neutral-400">
+                  <span>
+                    Payment: <strong className="text-white">{selectedOrder.paymentMethod}</strong> (
+                    <span className={selectedOrder.paymentStatus === "PAID" ? "text-emerald-400 font-bold" : "text-amber-300 font-bold"}>
+                      {selectedOrder.paymentStatus}
+                    </span>
+                    )
+                  </span>
+                  {canManageOrders && selectedOrder.paymentStatus === "PENDING" && (
+                    <button
+                      type="button"
+                      disabled={updatingPaymentId === selectedOrder.id}
+                      onClick={() => handleMarkPaymentPaid(selectedOrder)}
+                      className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {updatingPaymentId === selectedOrder.id ? "Saving..." : "Mark Paid"}
+                    </button>
+                  )}
                 </div>
                 <div className="font-mono font-black text-base text-[#faedcd]">
                   Total: {selectedOrder.currency} {selectedOrder.total.toFixed(2)}
@@ -654,6 +714,22 @@ export function WebsiteOrdersView({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Payment Collection Confirmation Modal */}
+      {paymentCollectionOrder && (
+        <PaymentCollectionModal
+          isOpen={true}
+          variant="dark"
+          orderNumber={paymentCollectionOrder.orderNumber}
+          customerName={paymentCollectionOrder.customerName}
+          amountFormatted={`${paymentCollectionOrder.currency} ${paymentCollectionOrder.total.toFixed(2)}`}
+          paymentMethod={paymentCollectionOrder.paymentMethod}
+          isSubmitting={updatingStatusId === paymentCollectionOrder.id}
+          onConfirmPaid={() => executeStatusUpdate(paymentCollectionOrder, "DELIVERED", true)}
+          onDeliverOnly={() => executeStatusUpdate(paymentCollectionOrder, "DELIVERED", false)}
+          onCancel={() => setPaymentCollectionOrder(null)}
+        />
       )}
     </div>
   );

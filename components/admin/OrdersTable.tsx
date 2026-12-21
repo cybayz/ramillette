@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { generateWhatsAppInvoiceUrl, InvoiceOrderData } from "@/lib/admin/invoiceUtils";
+import { isPayOnDeliveryPending } from "@/lib/orders/paymentCollection";
+import { PaymentCollectionModal } from "@/components/orders/PaymentCollectionModal";
 
 export interface AdminOrderItem {
   id: string;
@@ -161,6 +163,12 @@ export function OrdersTable({
   const [shippingTrackingUrl, setShippingTrackingUrl] = useState("");
   const [isSavingShipment, setIsSavingShipment] = useState(false);
 
+  // Payment collection confirmation modal state
+  const [paymentCollectionPrompt, setPaymentCollectionPrompt] = useState<{
+    order: AdminOrder;
+    isPickup: boolean;
+  } | null>(null);
+
   const CARRIER_PRESETS = [
     {
       name: "Aramex",
@@ -220,16 +228,105 @@ export function OrdersTable({
     "CANCELLED",
   ];
 
+  const executeDeliveryUpdate = async (
+    orderId: string,
+    options: { isPickup: boolean; markPaid: boolean }
+  ) => {
+    setUpdatingId(orderId);
+    try {
+      const nowIso = new Date().toISOString();
+      const payload: Record<string, any> = {
+        status: "DELIVERED",
+        fulfillmentStatus: "FULFILLED",
+      };
+      if (options.isPickup) {
+        payload.pickedUpAt = nowIso;
+      }
+      if (options.markPaid) {
+        payload.paymentStatus = "PAID";
+      }
+
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setOrders(
+          orders.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  status: "DELIVERED",
+                  ...(options.isPickup ? { pickedUpAt: nowIso } : {}),
+                  ...(options.markPaid ? { paymentStatus: "PAID" } : {}),
+                }
+              : o
+          )
+        );
+        if (selectedOrder && selectedOrder.id === orderId) {
+          setSelectedOrder({
+            ...selectedOrder,
+            status: "DELIVERED",
+            ...(options.isPickup ? { pickedUpAt: nowIso } : {}),
+            ...(options.markPaid ? { paymentStatus: "PAID" } : {}),
+          });
+        }
+        setPaymentCollectionPrompt(null);
+      } else {
+        alert("Failed to update order status.");
+      }
+    } catch (err) {
+      console.error("Failed to mark order delivered:", err);
+      alert("Network error updating order.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleMarkPaymentPaid = async (orderId: string) => {
+    setUpdatingId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentStatus: "PAID" }),
+      });
+
+      if (res.ok) {
+        setOrders(
+          orders.map((o) => (o.id === orderId ? { ...o, paymentStatus: "PAID" } : o))
+        );
+        if (selectedOrder && selectedOrder.id === orderId) {
+          setSelectedOrder({ ...selectedOrder, paymentStatus: "PAID" });
+        }
+      } else {
+        alert("Failed to mark payment as received.");
+      }
+    } catch (err) {
+      console.error("Failed to update payment status:", err);
+      alert("Network error updating payment status.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   const handleStatusChange = async (orderId: string, newStatus: string) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
     if (newStatus === "SHIPPED") {
-      const order = orders.find((o) => o.id === orderId);
-      if (order) {
-        setShippingModalOrder(order);
-        setShippingCarrier(order.carrierName || "Aramex");
-        setShippingTrackingNumber(order.trackingNumber || "");
-        setShippingTrackingUrl(order.trackingUrl || "");
+      if (targetOrder) {
+        setShippingModalOrder(targetOrder);
+        setShippingCarrier(targetOrder.carrierName || "Aramex");
+        setShippingTrackingNumber(targetOrder.trackingNumber || "");
+        setShippingTrackingUrl(targetOrder.trackingUrl || "");
         return; // Intercept to show shipment popup modal!
       }
+    }
+
+    if (newStatus === "DELIVERED" && targetOrder && isPayOnDeliveryPending(targetOrder)) {
+      setPaymentCollectionPrompt({ order: targetOrder, isPickup: false });
+      return;
     }
 
     setUpdatingId(orderId);
@@ -256,33 +353,12 @@ export function OrdersTable({
   };
 
   const handleMarkPickedUp = async (orderId: string) => {
-    setUpdatingId(orderId);
-    try {
-      const nowIso = new Date().toISOString();
-      const res = await fetch(`/api/admin/orders/${orderId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "DELIVERED", pickedUpAt: nowIso }),
-      });
-
-      if (res.ok) {
-        setOrders(
-          orders.map((o) =>
-            o.id === orderId ? { ...o, status: "DELIVERED", pickedUpAt: nowIso } : o
-          )
-        );
-        if (selectedOrder && selectedOrder.id === orderId) {
-          setSelectedOrder({ ...selectedOrder, status: "DELIVERED", pickedUpAt: nowIso });
-        }
-      } else {
-        alert("Failed to mark order as picked up.");
-      }
-    } catch (err) {
-      console.error("Failed to mark picked up:", err);
-      alert("Network error updating order.");
-    } finally {
-      setUpdatingId(null);
+    const targetOrder = orders.find((o) => o.id === orderId);
+    if (targetOrder && isPayOnDeliveryPending(targetOrder)) {
+      setPaymentCollectionPrompt({ order: targetOrder, isPickup: true });
+      return;
     }
+    await executeDeliveryUpdate(orderId, { isPickup: true, markPaid: false });
   };
 
   const handleConfirmShipment = async (e: React.FormEvent) => {
@@ -1009,9 +1085,29 @@ export function OrdersTable({
                   )}
                 </div>
 
-                <div className="text-right">
+                <div className="text-right flex flex-col items-end gap-1">
                   <span className="text-[10px] font-bold uppercase text-neutral-400 block">Status</span>
-                  <span className="font-bold text-emerald-700">{selectedOrder.paymentStatus}</span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-bold ${
+                        selectedOrder.paymentStatus === "PAID"
+                          ? "text-emerald-700"
+                          : "text-amber-700"
+                      }`}
+                    >
+                      {selectedOrder.paymentStatus}
+                    </span>
+                    {selectedOrder.paymentStatus === "PENDING" && (
+                      <button
+                        type="button"
+                        disabled={updatingId === selectedOrder.id}
+                        onClick={() => handleMarkPaymentPaid(selectedOrder.id)}
+                        className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Mark Paid
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1189,6 +1285,34 @@ export function OrdersTable({
             </form>
           </div>
         </div>
+      )}
+
+      {/* Payment Collection Confirmation Modal */}
+      {paymentCollectionPrompt && (
+        <PaymentCollectionModal
+          isOpen={true}
+          orderNumber={paymentCollectionPrompt.order.orderNumber}
+          customerName={paymentCollectionPrompt.order.customerName}
+          amountFormatted={formatPrice(
+            paymentCollectionPrompt.order.total,
+            paymentCollectionPrompt.order.country
+          )}
+          paymentMethod={paymentCollectionPrompt.order.paymentMethod}
+          isSubmitting={updatingId === paymentCollectionPrompt.order.id}
+          onConfirmPaid={() =>
+            executeDeliveryUpdate(paymentCollectionPrompt.order.id, {
+              isPickup: paymentCollectionPrompt.isPickup,
+              markPaid: true,
+            })
+          }
+          onDeliverOnly={() =>
+            executeDeliveryUpdate(paymentCollectionPrompt.order.id, {
+              isPickup: paymentCollectionPrompt.isPickup,
+              markPaid: false,
+            })
+          }
+          onCancel={() => setPaymentCollectionPrompt(null)}
+        />
       )}
     </div>
   );
