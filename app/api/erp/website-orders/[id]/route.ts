@@ -11,6 +11,7 @@ import {
   restoreStockForCancelledOrder,
   findOptimalFulfillmentStore,
 } from "@/lib/inventory/inventoryService";
+import { handleOrderMarkedDelivered } from "@/lib/services/whatsapp/feedback";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -111,6 +112,7 @@ export async function PATCH(request: Request, { params }: Props) {
       dataToUpdate.fulfillmentStatus = "FULFILLED";
     } else if (targetStatus === "DELIVERED") {
       dataToUpdate.fulfillmentStatus = "FULFILLED";
+      dataToUpdate.deliveredAt = existing.deliveredAt || new Date();
       if (existing.orderType === "PICKUP") {
         dataToUpdate.pickedUpAt = existing.pickedUpAt || new Date();
       }
@@ -175,6 +177,14 @@ export async function PATCH(request: Request, { params }: Props) {
       oldValue: { status: existing.status },
       newValue: { status: updated.status },
     });
+
+    if (existing.status !== "DELIVERED" && updated.status === "DELIVERED") {
+      try {
+        await handleOrderMarkedDelivered(updated.id, updated.deliveredAt || new Date());
+      } catch (waErr) {
+        console.warn("Non-blocking ERP WhatsApp feedback trigger error:", waErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

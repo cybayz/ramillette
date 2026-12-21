@@ -26,13 +26,15 @@ import {
 } from "lucide-react";
 import { AdminCountry } from "./CountryManager";
 import { PayLaterLogo } from "@/components/cart/PayLaterCartButton";
+import { WhatsAppSettingsCard, type WhatsAppFeedbackStats } from "./WhatsAppSettingsCard";
 
 interface StoreSettingsViewProps {
   countries: AdminCountry[];
   settings: Record<string, string>;
+  whatsappStats?: WhatsAppFeedbackStats;
 }
 
-export function StoreSettingsView({ countries: initialCountries, settings }: StoreSettingsViewProps) {
+export function StoreSettingsView({ countries: initialCountries, settings, whatsappStats }: StoreSettingsViewProps) {
   const [countriesList, setCountriesList] = useState<AdminCountry[]>(initialCountries);
   const [selectedTarget, setSelectedTarget] = useState<string>("QA"); // Default to QA or first country
 
@@ -1351,6 +1353,9 @@ export function StoreSettingsView({ countries: initialCountries, settings }: Sto
           </div>
         </form>
       </div>
+
+      {/* WhatsApp Cloud API & Post-Delivery Feedback Automation */}
+      <WhatsAppSettingsCard settings={settings} stats={whatsappStats} />
     </div>
   );
 }

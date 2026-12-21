@@ -2,6 +2,7 @@ import prisma from "@/lib/db/prisma";
 import type { AdminOrder } from "@/components/admin/OrdersTable";
 import { WEBSITE_ORDER_WHERE, POS_ORDER_WHERE } from "@/lib/orders/orderSource";
 import { expireStalePayLaterOrders } from "@/lib/services/paylater/cleanup";
+import { processScheduledFeedbackMessages } from "@/lib/services/whatsapp/feedback";
 
 export type AdminOrderSource = "WEBSITE" | "POS" | "ALL";
 
@@ -11,6 +12,7 @@ export type AdminOrderSource = "WEBSITE" | "POS" | "ALL";
  */
 export async function getAdminOrders(source: AdminOrderSource = "ALL") {
   await expireStalePayLaterOrders();
+  void processScheduledFeedbackMessages();
 
   const where =
     source === "WEBSITE"

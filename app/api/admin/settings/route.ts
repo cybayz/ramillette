@@ -36,6 +36,19 @@ export async function POST(request: Request) {
       "paylaterWebhookSecret",
       "paylaterMinAmount",
       "paylaterMaxAmount",
+      "whatsappEnabled",
+      "whatsappPhoneNumberId",
+      "whatsappWabaId",
+      "whatsappAccessToken",
+      "whatsappFeedbackEnabled",
+      "whatsappFeedbackOrderScope",
+      "whatsappFeedbackDelayDays",
+      "whatsappFeedbackTemplateName",
+      "whatsappFeedbackTemplateLanguage",
+      "whatsappFeedbackParameterFormat",
+      "whatsappFeedbackTemplateVars",
+      "whatsappFeedbackDiscountPercent",
+      "whatsappFeedbackReviewUrl",
     ];
 
     const updates = [];

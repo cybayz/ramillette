@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { getErpUser, getActiveErpStore, canAccessPos } from "@/lib/erp/context";
 import { recordPosSale } from "@/lib/inventory/inventoryService";
 import { recordAuditLog } from "@/lib/audit/auditLogger";
+import { handleOrderMarkedDelivered } from "@/lib/services/whatsapp/feedback";
 
 const GENERIC_CUSTOMER_NAMES = new Set([
   "walk-in customer",
@@ -257,6 +258,7 @@ export async function POST(request: Request) {
             country: store.countryCode,
             paymentMethod: primaryPaymentMethod,
             shippedAt: new Date(),
+            deliveredAt: new Date(),
             items: {
               create: items.map((it: PosSaleItemInput) => ({
                 productId: it.productId,
@@ -329,6 +331,12 @@ export async function POST(request: Request) {
         payments,
       },
     });
+
+    try {
+      await handleOrderMarkedDelivered(result.id, result.deliveredAt || new Date());
+    } catch (waErr) {
+      console.warn("Non-blocking POS WhatsApp feedback trigger error:", waErr);
+    }
 
     return NextResponse.json({
       success: true,

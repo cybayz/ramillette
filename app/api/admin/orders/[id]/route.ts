@@ -7,6 +7,7 @@ import {
   restoreStockForCancelledOrder,
   findOptimalFulfillmentStore,
 } from "@/lib/inventory/inventoryService";
+import { handleOrderMarkedDelivered } from "@/lib/services/whatsapp/feedback";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -62,10 +63,14 @@ export async function PATCH(request: Request, { params }: Props) {
       if (pickedUpAt) {
         dataToUpdate.status = "DELIVERED";
         dataToUpdate.fulfillmentStatus = "FULFILLED";
+        dataToUpdate.deliveredAt = existingOrder.deliveredAt || new Date();
       }
     } else if (status === "DELIVERED" && !dataToUpdate.pickedUpAt) {
       // If marking as delivered and order is pickup, set pickedUpAt
       dataToUpdate.pickedUpAt = new Date();
+      dataToUpdate.deliveredAt = existingOrder.deliveredAt || new Date();
+    } else if (dataToUpdate.status === "DELIVERED") {
+      dataToUpdate.deliveredAt = existingOrder.deliveredAt || new Date();
     }
     if (pickupDate) {
       dataToUpdate.pickupDate = new Date(pickupDate);
@@ -203,6 +208,14 @@ export async function PATCH(request: Request, { params }: Props) {
           trackingNumber: updated.trackingNumber,
         },
       });
+
+      if (existingOrder.status !== "DELIVERED" && updated.status === "DELIVERED") {
+        try {
+          await handleOrderMarkedDelivered(updated.id, updated.deliveredAt || new Date());
+        } catch (waErr) {
+          console.warn("Non-blocking WhatsApp feedback trigger error:", waErr);
+        }
+      }
     }
 
     return NextResponse.json(updated);

@@ -7,6 +7,7 @@ import {
 } from "@/lib/erp/context";
 import { WEBSITE_ORDER_WHERE } from "@/lib/orders/orderSource";
 import { expireStalePayLaterOrders } from "@/lib/services/paylater/cleanup";
+import { processScheduledFeedbackMessages } from "@/lib/services/whatsapp/feedback";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     }
 
     await expireStalePayLaterOrders();
+    void processScheduledFeedbackMessages();
 
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get("scope") || "all"; // "all" | "store"

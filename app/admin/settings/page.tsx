@@ -6,11 +6,14 @@ import { AdminCountry } from "@/components/admin/CountryManager";
 export const revalidate = 0;
 
 export default async function AdminSettingsPage() {
-  const [dbCountries, siteSettingsRaw] = await Promise.all([
+  const [dbCountries, siteSettingsRaw, scheduledCount, sentCount, failedCount] = await Promise.all([
     prisma.country.findMany({
       orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
     }),
     prisma.siteSetting.findMany(),
+    prisma.order.count({ where: { reviewWhatsappStatus: "SCHEDULED" } }).catch(() => 0),
+    prisma.order.count({ where: { reviewWhatsappStatus: "SENT" } }).catch(() => 0),
+    prisma.order.count({ where: { reviewWhatsappStatus: "FAILED" } }).catch(() => 0),
   ]);
 
   const settings: Record<string, string> = {};
@@ -54,5 +57,15 @@ export default async function AdminSettingsPage() {
     sortOrder: c.sortOrder,
   }));
 
-  return <StoreSettingsView countries={countries} settings={settings} />;
+  return (
+    <StoreSettingsView
+      countries={countries}
+      settings={settings}
+      whatsappStats={{
+        scheduled: scheduledCount,
+        sent: sentCount,
+        failed: failedCount,
+      }}
+    />
+  );
 }
