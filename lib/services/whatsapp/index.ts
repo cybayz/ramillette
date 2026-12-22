@@ -277,20 +277,23 @@ export interface SendTemplateMessageOptions {
 }
 
 /**
- * Dispatches a template message via Meta WhatsApp Cloud API.
+ * Shared low-level Graph API dispatcher for WhatsApp messages.
  */
-export async function sendWhatsAppTemplateMessage(
-  options: SendTemplateMessageOptions
+async function postWhatsAppGraphMessage(
+  to: string,
+  countryCode: string,
+  payloadBuilder: (normalizedPhone: string) => Record<string, any>,
+  overrides?: { phoneNumberId?: string; accessToken?: string }
 ): Promise<WhatsAppSendResult> {
   const config = await getWhatsAppConfig();
-  const phoneNumberId = (options.phoneNumberId ?? config.phoneNumberId).trim();
-  const accessToken = (options.accessToken ?? config.accessToken).trim();
+  const phoneNumberId = (overrides?.phoneNumberId ?? config.phoneNumberId).trim();
+  const accessToken = (overrides?.accessToken ?? config.accessToken).trim();
 
-  const normalizedPhone = normalizeWhatsAppPhone(options.to, options.countryCode || "QA");
+  const normalizedPhone = normalizeWhatsAppPhone(to, countryCode || "QA");
   if (!normalizedPhone) {
     return {
       success: false,
-      recipient: options.to,
+      recipient: to,
       error: "Invalid or missing recipient phone number",
     };
   }
@@ -303,43 +306,6 @@ export async function sendWhatsAppTemplateMessage(
     };
   }
 
-  const parameters = options.bodyParameters.map((p) => {
-    const cleanText = sanitizeTemplateParamText(p.text || "-");
-    if (options.parameterFormat === "NAMED" && p.name) {
-      return {
-        type: "text",
-        parameter_name: p.name,
-        text: cleanText,
-      };
-    }
-    return {
-      type: "text",
-      text: cleanText,
-    };
-  });
-
-  const payload: Record<string, any> = {
-    messaging_product: "whatsapp",
-    to: normalizedPhone,
-    type: "template",
-    template: {
-      name: options.templateName.trim(),
-      language: {
-        code: options.languageCode.trim() || "en",
-      },
-      ...(parameters.length > 0
-        ? {
-            components: [
-              {
-                type: "body",
-                parameters,
-              },
-            ],
-          }
-        : {}),
-    },
-  };
-
   try {
     const res = await fetch(`${GRAPH_API_BASE}/${encodeURIComponent(phoneNumberId)}/messages`, {
       method: "POST",
@@ -347,7 +313,7 @@ export async function sendWhatsAppTemplateMessage(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payloadBuilder(normalizedPhone)),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -378,4 +344,82 @@ export async function sendWhatsAppTemplateMessage(
       error: err?.message || "Network error sending WhatsApp message",
     };
   }
+}
+
+/**
+ * Dispatches a template message via Meta WhatsApp Cloud API.
+ */
+export async function sendWhatsAppTemplateMessage(
+  options: SendTemplateMessageOptions
+): Promise<WhatsAppSendResult> {
+  const parameters = options.bodyParameters.map((p) => {
+    const cleanText = sanitizeTemplateParamText(p.text || "-");
+    if (options.parameterFormat === "NAMED" && p.name) {
+      return {
+        type: "text",
+        parameter_name: p.name,
+        text: cleanText,
+      };
+    }
+    return {
+      type: "text",
+      text: cleanText,
+    };
+  });
+
+  return postWhatsAppGraphMessage(
+    options.to,
+    options.countryCode || "QA",
+    (normalizedPhone) => ({
+      messaging_product: "whatsapp",
+      to: normalizedPhone,
+      type: "template",
+      template: {
+        name: options.templateName.trim(),
+        language: {
+          code: options.languageCode.trim() || "en",
+        },
+        ...(parameters.length > 0
+          ? {
+              components: [
+                {
+                  type: "body",
+                  parameters,
+                },
+              ],
+            }
+          : {}),
+      },
+    }),
+    { phoneNumberId: options.phoneNumberId, accessToken: options.accessToken }
+  );
+}
+
+/**
+ * Dispatches a free-form text message (valid within 24h customer-service reply window;
+ * bypasses Marketing template #131049 frequency caps).
+ */
+export async function sendWhatsAppTextMessage(options: {
+  to: string;
+  countryCode?: string;
+  text: string;
+  previewUrl?: boolean;
+  phoneNumberId?: string;
+  accessToken?: string;
+}): Promise<WhatsAppSendResult> {
+  return postWhatsAppGraphMessage(
+    options.to,
+    options.countryCode || "QA",
+    (normalizedPhone) => ({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: normalizedPhone,
+      type: "text",
+      text: {
+        preview_url: options.previewUrl ?? true,
+        body: options.text,
+      },
+    }),
+    { phoneNumberId: options.phoneNumberId, accessToken: options.accessToken }
+  );
 }

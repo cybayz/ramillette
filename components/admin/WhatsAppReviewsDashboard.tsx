@@ -146,6 +146,7 @@ export function WhatsAppReviewsDashboard() {
   const [tplLanguage, setTplLanguage] = useState("en");
   const [tplFormat, setTplFormat] = useState<"NAMED" | "POSITIONAL">("NAMED");
   const [tplVars, setTplVars] = useState("customer_name, coupon_code, discount_percent");
+  const [deliveryMode, setDeliveryMode] = useState<"TEMPLATE" | "SERVICE_WINDOW_TEXT">("TEMPLATE");
   const [saveAsDefaultTpl, setSaveAsDefaultTpl] = useState(true);
   const [sendingCoupon, setSendingCoupon] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -271,6 +272,7 @@ export function WhatsAppReviewsDashboard() {
     setTplLanguage(couponDefaults.languageCode || "en");
     setTplFormat(couponDefaults.parameterFormat || "NAMED");
     setTplVars((couponDefaults.templateVars || []).join(", "));
+    setDeliveryMode("TEMPLATE");
     setModalError(null);
     setSelectedPreview(null);
     if (metaTemplates.length === 0 && couponDefaults.hasCredentials) {
@@ -305,6 +307,7 @@ export function WhatsAppReviewsDashboard() {
           minimumOrder: minimumOrder ? Number(minimumOrder) : null,
           usageLimit: usageLimit ? Number(usageLimit) : 1,
           expiryDays: expiryDays ? Number(expiryDays) : 30,
+          deliveryMode,
           templateName: tplName,
           languageCode: tplLanguage,
           parameterFormat: tplFormat,
@@ -827,26 +830,82 @@ export function WhatsAppReviewsDashboard() {
                 </div>
               </div>
 
-              {/* WhatsApp Template Selection */}
+              {/* Delivery Mode & WhatsApp Template */}
               <div className="p-4 rounded-xl border border-neutral-200 bg-[#fbf9f5] space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h4 className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                    2. WhatsApp Coupon Template
+                    2. WhatsApp Delivery Method
                   </h4>
-                  <button
-                    type="button"
-                    onClick={handleFetchTemplates}
-                    disabled={loadingTemplates}
-                    className="h-7 px-2.5 text-[11px] font-semibold bg-white border border-neutral-300 rounded hover:bg-neutral-50 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {loadingTemplates ? (
-                      <Loader2 size={11} className="animate-spin text-emerald-600" />
-                    ) : (
-                      <RefreshCw size={11} className="text-emerald-600" />
-                    )}
-                    <span>Fetch Meta Templates</span>
-                  </button>
+                  {deliveryMode === "TEMPLATE" && (
+                    <button
+                      type="button"
+                      onClick={handleFetchTemplates}
+                      disabled={loadingTemplates}
+                      className="h-7 px-2.5 text-[11px] font-semibold bg-white border border-neutral-300 rounded hover:bg-neutral-50 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {loadingTemplates ? (
+                        <Loader2 size={11} className="animate-spin text-emerald-600" />
+                      ) : (
+                        <RefreshCw size={11} className="text-emerald-600" />
+                      )}
+                      <span>Fetch Meta Templates</span>
+                    </button>
+                  )}
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label
+                    className={`p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                      deliveryMode === "TEMPLATE"
+                        ? "border-emerald-600 bg-emerald-50/70 text-emerald-950"
+                        : "border-neutral-200 bg-white text-neutral-700"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="waDeliveryMode"
+                      checked={deliveryMode === "TEMPLATE"}
+                      onChange={() => setDeliveryMode("TEMPLATE")}
+                      className="mr-1.5 accent-emerald-600"
+                    />
+                    <strong>Approved Template</strong>
+                    <span className="block text-[10px] text-neutral-500 mt-0.5">
+                      Send anytime (Marketing template — e.g. review_reward_coupon)
+                    </span>
+                  </label>
+
+                  <label
+                    className={`p-2.5 rounded-lg border cursor-pointer text-[11px] ${
+                      deliveryMode === "SERVICE_WINDOW_TEXT"
+                        ? "border-emerald-600 bg-emerald-50/70 text-emerald-950"
+                        : "border-neutral-200 bg-white text-neutral-700"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="waDeliveryMode"
+                      checked={deliveryMode === "SERVICE_WINDOW_TEXT"}
+                      onChange={() => setDeliveryMode("SERVICE_WINDOW_TEXT")}
+                      className="mr-1.5 accent-emerald-600"
+                    />
+                    <strong>24h Reply Window (Text)</strong>
+                    <span className="block text-[10px] text-neutral-500 mt-0.5">
+                      Bypasses #131049 Marketing cap if customer messaged in last 24h
+                    </span>
+                  </label>
+                </div>
+
+                {deliveryMode === "SERVICE_WINDOW_TEXT" ? (
+                  <div className="p-3 bg-white border border-emerald-200 rounded text-[11px] text-neutral-700 space-y-1">
+                    <p className="font-semibold text-emerald-800">
+                      Free-Form WhatsApp Text Preview (no Marketing cap):
+                    </p>
+                    <p className="whitespace-pre-line">
+                      {`Hi ${couponModalOrder.customerName}, thank you so much for sharing your valuable review for Ramillette Perfumes! ✨\n\nUse your exclusive coupon code *${couponCode}* at checkout to enjoy *${discountType === "FIXED_AMOUNT" ? `${discountValue} ${couponModalOrder.currency}` : `${discountValue}%`} off* on your next order.\n\nShop now: https://ramillette.com/shop`}
+                    </p>
+                  </div>
+                ) : (
+                  <>
 
                 {metaTemplates.length > 0 && (
                   <select
@@ -941,6 +1000,8 @@ export function WhatsAppReviewsDashboard() {
                   />
                   <span>Remember this template as default for future reward coupons</span>
                 </label>
+                  </>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200">

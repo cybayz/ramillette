@@ -5,6 +5,7 @@ import { recordAuditLog } from "@/lib/audit/auditLogger";
 import {
   getWhatsAppConfig,
   sendWhatsAppTemplateMessage,
+  sendWhatsAppTextMessage,
   type WhatsAppParameterFormat,
 } from "@/lib/services/whatsapp";
 import {
@@ -91,7 +92,12 @@ export async function POST(request: Request, { params }: Props) {
           .filter(Boolean)
       : config.couponTemplateVars;
 
-    if (!templateName) {
+    const deliveryMode =
+      String(body.deliveryMode || "TEMPLATE").toUpperCase() === "SERVICE_WINDOW_TEXT"
+        ? "SERVICE_WINDOW_TEXT"
+        : "TEMPLATE";
+
+    if (deliveryMode === "TEMPLATE" && !templateName) {
       return NextResponse.json(
         { error: "Please select or enter a WhatsApp coupon template name before sending." },
         { status: 400 }
@@ -150,16 +156,32 @@ export async function POST(request: Request, { params }: Props) {
       reviewUrl: config.feedbackReviewUrl || "https://ramillette.com",
     });
 
-    const waResult = await sendWhatsAppTemplateMessage({
-      to: order.customerPhone,
-      countryCode: order.country || "QA",
-      templateName,
-      languageCode,
-      parameterFormat,
-      bodyParameters,
-      phoneNumberId: config.phoneNumberId,
-      accessToken: config.accessToken,
-    });
+    let waResult;
+    if (deliveryMode === "SERVICE_WINDOW_TEXT") {
+      const customText =
+        typeof body.customMessage === "string" && body.customMessage.trim()
+          ? body.customMessage.trim()
+          : `Hi ${order.customerName || "Valued Customer"}, thank you so much for sharing your valuable review for Ramillette Perfumes! ✨\n\nUse your exclusive coupon code *${coupon.code}* at checkout to enjoy *${discountLabel} off* on your next order (valid until ${expiryLabel}).\n\nShop now: https://ramillette.com/shop`;
+
+      waResult = await sendWhatsAppTextMessage({
+        to: order.customerPhone,
+        countryCode: order.country || "QA",
+        text: customText,
+        phoneNumberId: config.phoneNumberId,
+        accessToken: config.accessToken,
+      });
+    } else {
+      waResult = await sendWhatsAppTemplateMessage({
+        to: order.customerPhone,
+        countryCode: order.country || "QA",
+        templateName,
+        languageCode,
+        parameterFormat,
+        bodyParameters,
+        phoneNumberId: config.phoneNumberId,
+        accessToken: config.accessToken,
+      });
+    }
 
     const updatedOrder = await prisma.order.update({
       where: { id: order.id },
@@ -173,7 +195,7 @@ export async function POST(request: Request, { params }: Props) {
     });
 
     // Save selected coupon template settings for convenience next time
-    if (body.saveAsDefaultTemplate) {
+    if (body.saveAsDefaultTemplate && deliveryMode === "TEMPLATE" && templateName) {
       await prisma.$transaction([
         prisma.siteSetting.upsert({
           where: { key: "whatsappCouponTemplateName" },

@@ -42,9 +42,9 @@ export function formatOrderItemsSummary(
     if (!name) continue;
     const variant = (item.variantName || "").trim();
     const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
-    parts.push(`${name}${variant ? ` (${variant})` : ""} × ${qty}`);
+    parts.push(`• ${name}${variant ? ` (${variant})` : ""} × ${qty}`);
   }
-  return parts.length > 0 ? parts.join(", ") : "your Ramillette perfume × 1";
+  return parts.length > 0 ? parts.join("   ") : "• your Ramillette perfume × 1";
 }
 
 /**
