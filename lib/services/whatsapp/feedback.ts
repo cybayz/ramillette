@@ -26,8 +26,25 @@ export interface FeedbackOrderPayload {
   customerPhone: string;
   deliveredAt: Date | null;
   reviewWhatsappStatus: string | null;
-  items: Array<{ productName: string }>;
+  items: Array<{ productName: string; variantName?: string | null; quantity?: number }>;
   _count?: { posPayments: number };
+}
+
+/**
+ * Formats purchased perfume names with variants and quantities for {{items_summary}}.
+ */
+export function formatOrderItemsSummary(
+  items: Array<{ productName: string; variantName?: string | null; quantity?: number }>
+): string {
+  const parts: string[] = [];
+  for (const item of items) {
+    const name = (item.productName || "").trim();
+    if (!name) continue;
+    const variant = (item.variantName || "").trim();
+    const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+    parts.push(`${name}${variant ? ` (${variant})` : ""} × ${qty}`);
+  }
+  return parts.length > 0 ? parts.join(", ") : "your Ramillette perfume × 1";
 }
 
 /**
@@ -62,6 +79,7 @@ export function isOrderWithinFeedbackScope(
 
 export interface TemplateVariableContext {
   productName?: string;
+  itemsSummary?: string;
   customerName?: string;
   orderNumber?: string;
   discountPercent?: string;
@@ -89,6 +107,9 @@ export function buildTemplateBodyParameters(
     }
     if (lower.includes("customer") || lower === "name") {
       return context.customerName || "Valued Customer";
+    }
+    if (lower.includes("items_summary") || lower === "items" || lower.includes("order_items")) {
+      return context.itemsSummary || context.productName || "your Ramillette perfume × 1";
     }
     if (lower.includes("product") || lower.includes("perfume") || lower.includes("item")) {
       return context.productName || "your Ramillette perfume";
@@ -123,6 +144,7 @@ export function buildFeedbackBodyParameters(
   config: WhatsAppConfig,
   context: {
     productName: string;
+    itemsSummary?: string;
     customerName: string;
     orderNumber: string;
   }
@@ -132,6 +154,7 @@ export function buildFeedbackBodyParameters(
     config.feedbackParameterFormat,
     {
       productName: context.productName,
+      itemsSummary: context.itemsSummary || `${context.productName} × 1`,
       customerName: context.customerName,
       orderNumber: context.orderNumber,
       discountPercent: config.feedbackDiscountPercent || "10",
@@ -149,6 +172,7 @@ export async function dispatchFeedbackWhatsappForOrder(
 ): Promise<WhatsAppSendResult> {
   const config = configOverride || (await getWhatsAppConfig());
   const productName = formatFeedbackProductName(order.items);
+  const itemsSummary = formatOrderItemsSummary(order.items);
 
   const result = await sendWhatsAppTemplateMessage({
     to: order.customerPhone,
@@ -158,6 +182,7 @@ export async function dispatchFeedbackWhatsappForOrder(
     parameterFormat: config.feedbackParameterFormat,
     bodyParameters: buildFeedbackBodyParameters(config, {
       productName,
+      itemsSummary,
       customerName: order.customerName,
       orderNumber: order.orderNumber,
     }),
@@ -211,7 +236,7 @@ export async function handleOrderMarkedDelivered(
           customerPhone: true,
           deliveredAt: true,
           reviewWhatsappStatus: true,
-          items: { select: { productName: true } },
+          items: { select: { productName: true, variantName: true, quantity: true } },
           _count: { select: { posPayments: true } },
         },
       }),
@@ -363,7 +388,7 @@ export async function processScheduledFeedbackMessages(force = false): Promise<{
           customerPhone: true,
           deliveredAt: true,
           reviewWhatsappStatus: true,
-          items: { select: { productName: true } },
+          items: { select: { productName: true, variantName: true, quantity: true } },
           _count: { select: { posPayments: true } },
         },
         orderBy: { reviewWhatsappScheduledFor: "asc" },

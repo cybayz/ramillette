@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: Props) {
         customerPhone: true,
         deliveredAt: true,
         reviewWhatsappStatus: true,
-        items: { select: { productName: true } },
+        items: { select: { productName: true, variantName: true, quantity: true } },
         _count: { select: { posPayments: true } },
       },
     });

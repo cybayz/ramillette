@@ -10,6 +10,7 @@ import {
 import {
   buildTemplateBodyParameters,
   formatFeedbackProductName,
+  formatOrderItemsSummary,
 } from "@/lib/services/whatsapp/feedback";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function POST(request: Request, { params }: Props) {
     const { id } = await params;
     const order = await prisma.order.findUnique({
       where: { id },
-      include: { items: { select: { productName: true } } },
+      include: { items: { select: { productName: true, variantName: true, quantity: true } } },
     });
 
     if (!order) {
@@ -140,6 +141,7 @@ export async function POST(request: Request, { params }: Props) {
     const bodyParameters = buildTemplateBodyParameters(templateVars, parameterFormat, {
       customerName: order.customerName,
       productName: formatFeedbackProductName(order.items),
+      itemsSummary: formatOrderItemsSummary(order.items),
       orderNumber: order.orderNumber,
       couponCode: coupon.code,
       discountPercent: String(discountValue),

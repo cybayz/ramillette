@@ -727,7 +727,7 @@ export function WhatsAppSettingsCard({ settings, stats }: WhatsAppSettingsCardPr
                 className="w-full text-xs px-3 py-2 border border-neutral-300 rounded bg-white focus:outline-none focus:border-emerald-600 font-mono"
               />
               <p className="text-[10px] text-neutral-500 mt-1">
-                Supported keys: <code>product_name</code>, <code>discount_percent</code>, <code>customer_name</code>, <code>order_number</code>, <code>review_link</code>.
+                Supported keys: <code>customer_name</code>, <code>order_number</code>, <code>items_summary</code>, <code>product_name</code>, <code>discount_percent</code>, <code>review_link</code>.
               </p>
             </div>
 

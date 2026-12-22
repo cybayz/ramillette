@@ -50,8 +50,9 @@ export async function POST(request: Request) {
       parameterFormat: mergedConfig.feedbackParameterFormat,
       bodyParameters: buildFeedbackBodyParameters(mergedConfig, {
         productName,
+        itemsSummary: `${productName} × 1`,
         customerName: "Test Customer",
-        orderNumber: "TEST-0001",
+        orderNumber: "RAM-QA-2612-TEST",
       }),
       phoneNumberId: mergedConfig.phoneNumberId,
       accessToken: mergedConfig.accessToken,
