@@ -67,6 +67,13 @@ export async function POST(request: Request) {
           const errorText =
             mappedStatus === "FAILED" ? formatMetaWebhookError(st?.errors) : null;
 
+          console.log("[WhatsApp Webhook Status]", {
+            messageId,
+            status: mappedStatus,
+            recipient: st?.recipient_id || null,
+            error: errorText,
+          });
+
           // Update matching review feedback message
           const reviewOrder = await prisma.order.findFirst({
             where: { reviewWhatsappMessageId: messageId },
