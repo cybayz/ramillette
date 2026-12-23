@@ -60,23 +60,22 @@ export const metadata: Metadata = {
     "Inspired Perfumes Qatar",
     "Souq Al Wakra perfumes",
   ],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.ramillette.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://ramillette.com"),
   manifest: "/site.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/icon-48x48.png", sizes: "48x48", type: "image/png" },
       { url: "/icon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-48x48.png", sizes: "48x48", type: "image/png" },
       { url: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
     ],
-    shortcut: ["/favicon.ico"],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: "Ramillette Perfumes Qatar | Luxury & Inspired Fragrances",
     description:
       "Shop Ramillette's own-brand and inspired luxury perfumes in Qatar. Oud, amber & designer-inspired scents with 2-hour delivery in Doha.",
-    url: "https://www.ramillette.com/",
+    url: process.env.NEXT_PUBLIC_SITE_URL || "https://ramillette.com",
     siteName: "Ramillette",
     locale: "en_QA",
     type: "website",
