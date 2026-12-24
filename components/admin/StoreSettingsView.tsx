@@ -27,6 +27,7 @@ import {
 import { AdminCountry } from "./CountryManager";
 import { PayLaterLogo } from "@/components/cart/PayLaterCartButton";
 import { WhatsAppSettingsCard, type WhatsAppFeedbackStats } from "./WhatsAppSettingsCard";
+import { GoogleMapsSettingsCard } from "./GoogleMapsSettingsCard";
 
 interface StoreSettingsViewProps {
   countries: AdminCountry[];
@@ -1353,6 +1354,9 @@ export function StoreSettingsView({ countries: initialCountries, settings, whats
           </div>
         </form>
       </div>
+
+      {/* Google Maps API & Distance-Based Delivery */}
+      <GoogleMapsSettingsCard settings={settings} />
 
       {/* WhatsApp Cloud API & Post-Delivery Feedback Automation */}
       <WhatsAppSettingsCard settings={settings} stats={whatsappStats} />

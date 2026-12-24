@@ -56,6 +56,8 @@ export async function GET() {
         countryName: s.country.name,
         regionName: s.region.name,
         address: s.address,
+        latitude: s.latitude,
+        longitude: s.longitude,
         email: s.email,
         phone: s.phone,
         currency: s.currency,
@@ -96,6 +98,8 @@ export async function POST(request: Request) {
       storeNameAr,
       storeCode,
       address,
+      latitude,
+      longitude,
       phone,
       email,
       currency,
@@ -139,6 +143,14 @@ export async function POST(request: Request) {
         regionId: region.id,
         countryCode: countryCode.toUpperCase(),
         address: address?.trim() || null,
+        latitude:
+          latitude !== undefined && latitude !== null && latitude !== "" && Number.isFinite(Number(latitude))
+            ? Number(latitude)
+            : null,
+        longitude:
+          longitude !== undefined && longitude !== null && longitude !== "" && Number.isFinite(Number(longitude))
+            ? Number(longitude)
+            : null,
         phone: phone?.trim() || null,
         email: email?.trim() || null,
         serviceAreas: serviceAreas?.trim() || regionName.trim(),

@@ -81,7 +81,7 @@ export async function PATCH(req: Request, { params }: Props) {
     }
 
     // Full or partial edit
-    const { name, phone, addressLine1, addressLine2, city, area, country, postalCode, isDefault } =
+    const { name, phone, addressLine1, addressLine2, city, area, country, postalCode, latitude, longitude, isDefault } =
       body;
 
     if (isDefault) {
@@ -102,6 +102,18 @@ export async function PATCH(req: Request, { params }: Props) {
         ...(area !== undefined && { area: area ? area.trim() : null }),
         ...(country !== undefined && { country: country.trim() }),
         ...(postalCode !== undefined && { postalCode: postalCode ? postalCode.trim() : null }),
+        ...(latitude !== undefined && {
+          latitude:
+            latitude === null || latitude === "" || !Number.isFinite(Number(latitude))
+              ? null
+              : Number(latitude),
+        }),
+        ...(longitude !== undefined && {
+          longitude:
+            longitude === null || longitude === "" || !Number.isFinite(Number(longitude))
+              ? null
+              : Number(longitude),
+        }),
         ...(isDefault !== undefined && { isDefault: Boolean(isDefault) }),
       },
     });

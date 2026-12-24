@@ -61,6 +61,13 @@ export default async function AdminLoyaltyPage() {
     phonePrefix: c.phonePrefix,
     standardShippingFee: Number(c.standardShippingFee),
     freeShippingThreshold: Number(c.freeShippingThreshold),
+    distanceDeliveryEnabled: Boolean(c.distanceDeliveryEnabled),
+    freeDeliveryRadiusKm: Number(c.freeDeliveryRadiusKm ?? 10),
+    outsideRadiusFreeThreshold: Number(c.outsideRadiusFreeThreshold ?? 200),
+    outsideRadiusShippingFee:
+      c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
+        ? Number(c.outsideRadiusShippingFee)
+        : null,
     giftWrapFee: Number(c.giftWrapFee ?? 25),
     allowGiftWrap: c.allowGiftWrap ?? true,
     giftWrapOptions: c.giftWrapOptions

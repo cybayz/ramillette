@@ -19,6 +19,7 @@ import {
   Plus,
   Globe,
 } from "lucide-react";
+import { GoogleMapLocationPicker } from "@/components/maps/GoogleMapLocationPicker";
 
 interface SetupCountry {
   code: string;
@@ -43,6 +44,8 @@ interface ExistingBranch {
   countryName?: string;
   regionName: string;
   address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   email?: string | null;
   phone?: string | null;
   currency: string;
@@ -70,6 +73,8 @@ export function StoreSetupWizard() {
   const [storeName, setStoreName] = useState("");
   const [storeCode, setStoreCode] = useState("");
   const [storeAddress, setStoreAddress] = useState("");
+  const [storeLat, setStoreLat] = useState<number | null>(null);
+  const [storeLng, setStoreLng] = useState<number | null>(null);
   const [storeServiceAreas, setStoreServiceAreas] = useState("");
   const [storePhone, setStorePhone] = useState("");
   const [storeEmail, setStoreEmail] = useState("");
@@ -83,6 +88,8 @@ export function StoreSetupWizard() {
     nameAr: "",
     regionName: "",
     address: "",
+    latitude: null as number | null,
+    longitude: null as number | null,
     phone: "",
     email: "",
     serviceAreas: "",
@@ -159,6 +166,8 @@ export function StoreSetupWizard() {
           storeName,
           storeCode,
           address: storeAddress,
+          latitude: storeLat,
+          longitude: storeLng,
           serviceAreas: storeServiceAreas,
           phone: storePhone,
           email: storeEmail,
@@ -182,6 +191,8 @@ export function StoreSetupWizard() {
       setStoreName("");
       setStoreCode("");
       setStoreAddress("");
+      setStoreLat(null);
+      setStoreLng(null);
       setStoreServiceAreas("");
       setStorePhone("");
       setStoreEmail("");
@@ -202,6 +213,8 @@ export function StoreSetupWizard() {
       nameAr: branch.nameAr || "",
       regionName: branch.regionName || "",
       address: branch.address || "",
+      latitude: branch.latitude ?? null,
+      longitude: branch.longitude ?? null,
       phone: branch.phone || "",
       email: branch.email || "",
       serviceAreas: branch.serviceAreas || "",
@@ -369,6 +382,14 @@ export function StoreSetupWizard() {
                       {branch.address}
                     </p>
                   )}
+                  {branch.latitude !== null &&
+                    branch.latitude !== undefined &&
+                    branch.longitude !== null &&
+                    branch.longitude !== undefined && (
+                      <p className="text-[10px] font-mono text-emerald-400 mt-1">
+                        📍 GPS: {branch.latitude.toFixed(5)}, {branch.longitude.toFixed(5)}
+                      </p>
+                    )}
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px]">
                     <span className="px-2 py-0.5 rounded bg-[#222222] text-neutral-300 border border-[#303030]">
@@ -583,6 +604,27 @@ export function StoreSetupWizard() {
                 <p className="text-[11px] text-neutral-500 mt-1">
                   Website orders from these areas will automatically route to this branch first.
                 </p>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-neutral-300 block mb-1.5">
+                  Store GPS Coordinates (Used for Distance-Based Delivery):
+                </label>
+                <GoogleMapLocationPicker
+                  theme="dark"
+                  countryBias={selectedCountryCode}
+                  latitude={storeLat}
+                  longitude={storeLng}
+                  heightClass="h-44"
+                  allowManualCoords
+                  onChange={(loc) => {
+                    setStoreLat(loc.latitude);
+                    setStoreLng(loc.longitude);
+                    if (!storeAddress.trim() && loc.formattedAddress) {
+                      setStoreAddress(loc.formattedAddress);
+                    }
+                  }}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -832,6 +874,27 @@ export function StoreSetupWizard() {
                   value={editForm.address}
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
                   className="w-full bg-[#242424] border border-[#383838] rounded-[6px] px-3 py-2 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-neutral-300 block mb-1.5">
+                  Store GPS Location (for Distance Delivery Fee)
+                </label>
+                <GoogleMapLocationPicker
+                  theme="dark"
+                  countryBias={editingBranch.countryCode}
+                  latitude={editForm.latitude}
+                  longitude={editForm.longitude}
+                  heightClass="h-44"
+                  allowManualCoords
+                  onChange={(loc) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      latitude: loc.latitude,
+                      longitude: loc.longitude,
+                    }))
+                  }
                 />
               </div>
 

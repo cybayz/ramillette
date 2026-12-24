@@ -163,6 +163,8 @@ model Address {
   area         String?  // Zone / Municipality (e.g. Al Wakrah, West Bay, Lusail)
   country      String   @default("Qatar")
   postalCode   String?
+  latitude     Float?
+  longitude    Float?
   isDefault    Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -391,6 +393,8 @@ model Order {
   subtotal          Decimal           @db.Decimal(10, 2)
   discount          Decimal           @default(0.00) @db.Decimal(10, 2)
   shipping          Decimal           @default(0.00) @db.Decimal(10, 2)
+  deliveryDistanceKm  Decimal?        @db.Decimal(8, 2)
+  shippingRuleApplied String?
   tax               Decimal           @default(0.00) @db.Decimal(10, 2)
   total             Decimal           @db.Decimal(10, 2)
   currency          String            @default("QAR")
@@ -519,8 +523,12 @@ model Country {
   currencyDecimals      Int      @default(2)
   exchangeRate          Decimal  @default(1.0) @db.Decimal(10, 4)
   phonePrefix           String
-  standardShippingFee   Decimal  @default(30) @db.Decimal(10, 3)
-  freeShippingThreshold Decimal  @default(900) @db.Decimal(10, 3)
+  standardShippingFee       Decimal  @default(30) @db.Decimal(10, 3)
+  freeShippingThreshold     Decimal  @default(900) @db.Decimal(10, 3)
+  distanceDeliveryEnabled   Boolean  @default(false)
+  freeDeliveryRadiusKm      Decimal  @default(10) @db.Decimal(8, 2)
+  outsideRadiusFreeThreshold Decimal @default(200) @db.Decimal(10, 3)
+  outsideRadiusShippingFee  Decimal? @db.Decimal(10, 3)
   giftWrapFee           Decimal  @default(25) @db.Decimal(10, 3)
   allowGiftWrap         Boolean  @default(true)
   giftWrapOptions       String?  @db.Text // JSON string of GiftWrapOption[]
@@ -577,6 +585,8 @@ model Store {
   countryCode         String
   country             Country                @relation(fields: [countryCode], references: [code], onDelete: Restrict)
   address             String?
+  latitude            Float?
+  longitude           Float?
   phone               String?
   email               String?
   taxRate             Decimal?               @db.Decimal(5, 2)

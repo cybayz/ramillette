@@ -469,9 +469,11 @@ export async function findOptimalFulfillmentStore(params: {
   countryCode: string;
   cityName?: string | null;
   areaName?: string | null;
+  customerLat?: number | null;
+  customerLng?: number | null;
   items: StockCheckItem[];
 }): Promise<{ storeId: string; storeName: string } | null> {
-  const { countryCode, cityName, areaName, items } = params;
+  const { countryCode, cityName, areaName, customerLat, customerLng, items } = params;
 
   // 1. Fetch eligible non-deleted fulfillment stores in this country
   const stores = await prisma.store.findMany({
@@ -528,8 +530,34 @@ export async function findOptimalFulfillmentStore(params: {
     return score;
   };
 
-  // Prioritize stores closest to the customer's area/city, breaking ties with priority
+  // Prioritize stores closest by GPS coordinates (when available), then area/city score, then priority
+  const hasCustomerCoords =
+    typeof customerLat === "number" &&
+    typeof customerLng === "number" &&
+    Number.isFinite(customerLat) &&
+    Number.isFinite(customerLng);
+
+  const haversineDeg = (s: (typeof stores)[number]) => {
+    if (!hasCustomerCoords || s.latitude === null || s.longitude === null) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const dLat = ((s.latitude - customerLat!) * Math.PI) / 180;
+    const dLng = ((s.longitude - customerLng!) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((customerLat! * Math.PI) / 180) *
+        Math.cos((s.latitude * Math.PI) / 180) *
+        Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
   const sortedCandidates = [...stores].sort((a, b) => {
+    if (hasCustomerCoords) {
+      const distDiff = haversineDeg(a) - haversineDeg(b);
+      if (Number.isFinite(distDiff) && Math.abs(distDiff) > 0.25) {
+        return distDiff;
+      }
+    }
     const scoreDiff = scoreStoreLocation(b) - scoreStoreLocation(a);
     if (scoreDiff !== 0) return scoreDiff;
     return b.priority - a.priority;

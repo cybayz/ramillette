@@ -23,7 +23,13 @@ export function FreeShippingBar({
   const isArabic = isAr ?? Boolean(pathname?.startsWith("/ar"));
   const { country, config } = useCountryStore();
 
-  const effectiveThreshold = threshold ?? config.freeShippingThreshold ?? 0;
+  const distanceEnabled = Boolean(config.distanceDeliveryEnabled);
+  const radiusKm = config.freeDeliveryRadiusKm ?? 10;
+  const outsideFreeThreshold = config.outsideRadiusFreeThreshold ?? 200;
+  const effectiveThreshold =
+    threshold ??
+    (distanceEnabled ? outsideFreeThreshold : config.freeShippingThreshold) ??
+    0;
   const standardShippingFee = config.standardShippingFee ?? 0;
   const isFree =
     standardShippingFee <= 0 ||
@@ -81,7 +87,25 @@ export function FreeShippingBar({
       <div className="flex items-center gap-2 mb-1.5 text-xs text-[#1c1c1c]">
         <Truck size={15} className="text-[#b6713e] shrink-0" />
         <span>
-          {isArabic ? (
+          {distanceEnabled ? (
+            isArabic ? (
+              <>
+                توصيل مجاني ضمن مسافة <strong>{radiusKm} كم</strong> من المتجر! خارج النطاق، أضف{" "}
+                <strong className="text-[#b6713e]">
+                  {formatPrice(remaining, country)}
+                </strong>{" "}
+                للحصول على <strong>توصيل مجاني</strong>.
+              </>
+            ) : (
+              <>
+                Free delivery within <strong>{radiusKm} km</strong> of our store! Outside {radiusKm} km, add{" "}
+                <strong className="text-[#b6713e]">
+                  {formatPrice(remaining, country)}
+                </strong>{" "}
+                for <strong>FREE DELIVERY</strong>.
+              </>
+            )
+          ) : isArabic ? (
             <>
               أضف{" "}
               <strong className="text-[#b6713e]">

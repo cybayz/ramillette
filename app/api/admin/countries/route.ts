@@ -27,6 +27,13 @@ export async function GET() {
       phonePrefix: c.phonePrefix,
       standardShippingFee: Number(c.standardShippingFee),
       freeShippingThreshold: Number(c.freeShippingThreshold),
+      distanceDeliveryEnabled: Boolean(c.distanceDeliveryEnabled),
+      freeDeliveryRadiusKm: Number(c.freeDeliveryRadiusKm ?? 10),
+      outsideRadiusFreeThreshold: Number(c.outsideRadiusFreeThreshold ?? 200),
+      outsideRadiusShippingFee:
+        c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
+          ? Number(c.outsideRadiusShippingFee)
+          : null,
       giftWrapFee: Number(c.giftWrapFee ?? 25),
       allowGiftWrap: c.allowGiftWrap ?? true,
       giftWrapOptions: c.giftWrapOptions
@@ -87,6 +94,10 @@ export async function POST(request: Request) {
       phonePrefix,
       standardShippingFee = 30,
       freeShippingThreshold = 900,
+      distanceDeliveryEnabled = false,
+      freeDeliveryRadiusKm = 10,
+      outsideRadiusFreeThreshold = 200,
+      outsideRadiusShippingFee = null,
       giftWrapFee = 25,
       allowGiftWrap = true,
       giftWrapOptions,
@@ -154,6 +165,15 @@ export async function POST(request: Request) {
         phonePrefix: phonePrefix.trim(),
         standardShippingFee: Number(standardShippingFee) || 0,
         freeShippingThreshold: Number(freeShippingThreshold) || 900,
+        distanceDeliveryEnabled: Boolean(distanceDeliveryEnabled),
+        freeDeliveryRadiusKm: Number(freeDeliveryRadiusKm) || 10,
+        outsideRadiusFreeThreshold: Number(outsideRadiusFreeThreshold) || 200,
+        outsideRadiusShippingFee:
+          outsideRadiusShippingFee !== null &&
+          outsideRadiusShippingFee !== undefined &&
+          outsideRadiusShippingFee !== ""
+            ? Number(outsideRadiusShippingFee)
+            : null,
         giftWrapFee: Number(giftWrapFee) || 25,
         allowGiftWrap: Boolean(allowGiftWrap),
         giftWrapOptions: giftWrapOptions ? JSON.stringify(giftWrapOptions) : null,

@@ -54,6 +54,9 @@ export async function POST(request: Request) {
       "whatsappCouponTemplateLanguage",
       "whatsappCouponParameterFormat",
       "whatsappCouponTemplateVars",
+      "googleMapsEnabled",
+      "googleMapsBrowserKey",
+      "googleMapsServerKey",
     ];
 
     const updates = [];

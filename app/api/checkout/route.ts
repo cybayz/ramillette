@@ -19,6 +19,10 @@ import {
   verifyLoyaltyToken,
 } from "@/lib/loyalty/loyaltyService";
 import { createPayLaterPaymentLink } from "@/lib/services/paylater";
+import {
+  calculateDeliveryShipping,
+  resolveNearestStoreDistance,
+} from "@/lib/shipping/distanceDelivery";
 
 export async function POST(request: Request) {
   try {
@@ -41,6 +45,8 @@ export async function POST(request: Request) {
       addressLine2,
       area,
       city,
+      customerLat,
+      customerLng,
       country = "Qatar",
       countryCode: rawCountryCode,
       deliveryNotes,
@@ -275,13 +281,83 @@ export async function POST(request: Request) {
     const freeShippingThreshold = dbCountry
       ? Number(dbCountry.freeShippingThreshold)
       : countryConfig.freeShippingThreshold;
+    const distanceDeliveryEnabled = Boolean(dbCountry?.distanceDeliveryEnabled);
+    const freeDeliveryRadiusKm = dbCountry
+      ? Number(dbCountry.freeDeliveryRadiusKm)
+      : (countryConfig.freeDeliveryRadiusKm ?? 10);
+    const outsideRadiusFreeThreshold = dbCountry
+      ? Number(dbCountry.outsideRadiusFreeThreshold)
+      : (countryConfig.outsideRadiusFreeThreshold ?? 200);
+    const outsideRadiusShippingFee =
+      dbCountry?.outsideRadiusShippingFee !== null &&
+      dbCountry?.outsideRadiusShippingFee !== undefined
+        ? Number(dbCountry.outsideRadiusShippingFee)
+        : (countryConfig.outsideRadiusShippingFee ?? null);
     const taxRate = dbCountry
       ? Number(dbCountry.taxRate)
       : (targetCountryCode === "AE" ? 5.0 : targetCountryCode === "BH" ? 10.0 : 0.0);
 
-    const shippingFee = isPickup
-      ? 0.0
-      : (standardShippingFee <= 0 || calculatedSubtotal >= freeShippingThreshold ? 0.0 : standardShippingFee);
+    const parsedLat =
+      typeof customerLat === "number" && Number.isFinite(customerLat)
+        ? customerLat
+        : null;
+    const parsedLng =
+      typeof customerLng === "number" && Number.isFinite(customerLng)
+        ? customerLng
+        : null;
+
+    let resolvedDistanceKm: number | null = null;
+    let nearestStoreByDistanceName: string | null = null;
+
+    if (!isPickup && distanceDeliveryEnabled) {
+      const hasStoreWithCoords = await prisma.store.count({
+        where: {
+          countryCode: targetCountryCode,
+          active: true,
+          deletedAt: null,
+          isFulfillmentCenter: true,
+          latitude: { not: null },
+          longitude: { not: null },
+        },
+      });
+
+      if (hasStoreWithCoords > 0) {
+        if (parsedLat === null || parsedLng === null) {
+          return NextResponse.json(
+            {
+              error:
+                "Please pin your exact delivery location on the map so we can calculate delivery distance.",
+            },
+            { status: 400 }
+          );
+        }
+
+        const distRes = await resolveNearestStoreDistance({
+          countryCode: targetCountryCode,
+          customerLat: parsedLat,
+          customerLng: parsedLng,
+        });
+        if (distRes.found && distRes.distanceKm !== null) {
+          resolvedDistanceKm = distRes.distanceKm;
+          nearestStoreByDistanceName = distRes.nearestStoreName;
+        }
+      }
+    }
+
+    const shippingCalc = calculateDeliveryShipping({
+      isPickup,
+      subtotal: calculatedSubtotal,
+      distanceKm: resolvedDistanceKm,
+      countryConfig: {
+        standardShippingFee,
+        freeShippingThreshold,
+        distanceDeliveryEnabled,
+        freeDeliveryRadiusKm,
+        outsideRadiusFreeThreshold,
+        outsideRadiusShippingFee,
+      },
+    });
+    const shippingFee = shippingCalc.shippingFee;
     const allowGiftWrap = dbCountry?.allowGiftWrap ?? countryConfig.allowGiftWrap ?? true;
 
     // Resolve available gift wrap tiers from database or fallback defaults
@@ -447,6 +523,8 @@ export async function POST(request: Request) {
           countryCode: targetCountryCode,
           cityName: city || null,
           areaName: area || null,
+          customerLat: parsedLat,
+          customerLng: parsedLng,
           items: validatedOrderItems.map((oi) => ({
             productId: oi.productId,
             variantId: oi.variantId,
@@ -519,6 +597,10 @@ export async function POST(request: Request) {
                 city: city || countryConfig.defaultCity,
                 country: countryConfig.name,
                 countryCode: targetCountryCode,
+                latitude: parsedLat,
+                longitude: parsedLng,
+                distanceKm: shippingCalc.distanceKm,
+                nearestStoreName: nearestStoreByDistanceName,
               },
           billingAddress: {
             name: customerName,
@@ -540,6 +622,8 @@ export async function POST(request: Request) {
           pointsDiscount: pointsDiscountAmount,
           pointsEarned: orderPointsEarned,
           shipping: shippingFee,
+          deliveryDistanceKm: shippingCalc.distanceKm,
+          shippingRuleApplied: shippingCalc.rule,
           tax: taxAmount,
           total: finalTotal,
           currency: countryConfig.currency,
@@ -626,6 +710,8 @@ export async function POST(request: Request) {
                 area: area || null,
                 city: city || countryConfig.defaultCity,
                 country: targetCountryCode,
+                latitude: parsedLat,
+                longitude: parsedLng,
                 isDefault: true,
               },
             });

@@ -103,12 +103,19 @@ export default function CartPage() {
   const autoDiscount = autoOfferResult.discountAmount;
   const usingAutoOffer = autoOfferResult.appliedOffer !== null && autoDiscount >= manualDiscount && autoDiscount > 0;
   const discount = Math.max(manualDiscount, autoDiscount);
-  const shippingThreshold = config?.freeShippingThreshold ?? 0;
-  const standardShippingFee = config?.standardShippingFee ?? 0;
+  const distanceEnabled = Boolean(config?.distanceDeliveryEnabled);
+  const shippingThreshold = distanceEnabled
+    ? (config?.outsideRadiusFreeThreshold ?? 200)
+    : (config?.freeShippingThreshold ?? 0);
+  const rawOutsideFee = config?.outsideRadiusShippingFee;
+  const effectiveShippingFee =
+    distanceEnabled && rawOutsideFee !== undefined && rawOutsideFee !== null && rawOutsideFee > 0
+      ? rawOutsideFee
+      : (config?.standardShippingFee ?? 0);
   const shipping =
-    standardShippingFee <= 0 || subtotal >= shippingThreshold || subtotal === 0
+    effectiveShippingFee <= 0 || subtotal >= shippingThreshold || subtotal === 0
       ? 0
-      : standardShippingFee;
+      : effectiveShippingFee;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
 
   if (items.length === 0) {
@@ -330,12 +337,21 @@ export default function CartPage() {
                   </div>
                 )}
 
-                <div className="flex justify-between text-neutral-600">
+                <div className="flex justify-between text-neutral-600 gap-2">
                   <span>{isAr ? `الشحن السريع (${config?.name || "Qatar"})` : `${config?.name || "Qatar"} Express Delivery`}</span>
-                  <span className="font-semibold text-[#1c1c1c]">
+                  <span className="font-semibold text-[#1c1c1c] text-right">
                     {shipping === 0 ? (
                       <span className="text-[#0d9d00] font-bold uppercase">
                         {isAr ? "مجاناً" : "FREE"}
+                      </span>
+                    ) : distanceEnabled ? (
+                      <span>
+                        {formatPrice(shipping, country)}{" "}
+                        <span className="text-[10px] font-normal text-emerald-700">
+                          ({isAr
+                            ? `مجاناً < ${config?.freeDeliveryRadiusKm ?? 10} كم`
+                            : `Free < ${config?.freeDeliveryRadiusKm ?? 10} km`})
+                        </span>
                       </span>
                     ) : (
                       formatPrice(shipping, country)

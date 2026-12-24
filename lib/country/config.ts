@@ -25,6 +25,10 @@ export interface CountryConfig {
   phonePrefix: string;
   freeShippingThreshold: number;
   standardShippingFee: number;
+  distanceDeliveryEnabled?: boolean;
+  freeDeliveryRadiusKm?: number;
+  outsideRadiusFreeThreshold?: number;
+  outsideRadiusShippingFee?: number | null;
   giftWrapFee: number;
   allowGiftWrap: boolean;
   giftWrapOptions?: GiftWrapOption[];

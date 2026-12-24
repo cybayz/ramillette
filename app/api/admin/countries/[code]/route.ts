@@ -30,6 +30,15 @@ export async function PATCH(request: Request, { params }: Props) {
     if (body.phonePrefix !== undefined) dataToUpdate.phonePrefix = body.phonePrefix.trim();
     if (body.standardShippingFee !== undefined) dataToUpdate.standardShippingFee = Number(body.standardShippingFee);
     if (body.freeShippingThreshold !== undefined) dataToUpdate.freeShippingThreshold = Number(body.freeShippingThreshold);
+    if (body.distanceDeliveryEnabled !== undefined) dataToUpdate.distanceDeliveryEnabled = Boolean(body.distanceDeliveryEnabled);
+    if (body.freeDeliveryRadiusKm !== undefined) dataToUpdate.freeDeliveryRadiusKm = Number(body.freeDeliveryRadiusKm);
+    if (body.outsideRadiusFreeThreshold !== undefined) dataToUpdate.outsideRadiusFreeThreshold = Number(body.outsideRadiusFreeThreshold);
+    if (body.outsideRadiusShippingFee !== undefined) {
+      dataToUpdate.outsideRadiusShippingFee =
+        body.outsideRadiusShippingFee === null || body.outsideRadiusShippingFee === ""
+          ? null
+          : Number(body.outsideRadiusShippingFee);
+    }
     if (body.giftWrapFee !== undefined) dataToUpdate.giftWrapFee = Number(body.giftWrapFee);
     if (body.allowGiftWrap !== undefined) dataToUpdate.allowGiftWrap = Boolean(body.allowGiftWrap);
     if (body.giftWrapOptions !== undefined) dataToUpdate.giftWrapOptions = JSON.stringify(body.giftWrapOptions);

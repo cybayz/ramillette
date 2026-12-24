@@ -38,6 +38,8 @@ export async function POST(req: Request) {
       area,
       country,
       postalCode,
+      latitude,
+      longitude,
       isDefault,
     } = body;
 
@@ -71,6 +73,14 @@ export async function POST(req: Request) {
         area: area?.trim() || null,
         country: country.trim(),
         postalCode: postalCode?.trim() || null,
+        latitude:
+          latitude !== undefined && latitude !== null && Number.isFinite(Number(latitude))
+            ? Number(latitude)
+            : null,
+        longitude:
+          longitude !== undefined && longitude !== null && Number.isFinite(Number(longitude))
+            ? Number(longitude)
+            : null,
         isDefault: shouldBeDefault,
       },
     });

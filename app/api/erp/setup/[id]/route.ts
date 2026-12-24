@@ -44,6 +44,8 @@ export async function PATCH(request: Request, { params }: Props) {
       nameAr,
       regionName,
       address,
+      latitude,
+      longitude,
       phone,
       email,
       serviceAreas,
@@ -82,6 +84,22 @@ export async function PATCH(request: Request, { params }: Props) {
         ...(nameAr !== undefined ? { nameAr: nameAr ? String(nameAr).trim() : null } : {}),
         regionId,
         ...(address !== undefined ? { address: address ? String(address).trim() : null } : {}),
+        ...(latitude !== undefined
+          ? {
+              latitude:
+                latitude === null || latitude === "" || !Number.isFinite(Number(latitude))
+                  ? null
+                  : Number(latitude),
+            }
+          : {}),
+        ...(longitude !== undefined
+          ? {
+              longitude:
+                longitude === null || longitude === "" || !Number.isFinite(Number(longitude))
+                  ? null
+                  : Number(longitude),
+            }
+          : {}),
         ...(phone !== undefined ? { phone: phone ? String(phone).trim() : null } : {}),
         ...(email !== undefined ? { email: email ? String(email).trim() : null } : {}),
         ...(serviceAreas !== undefined
@@ -135,6 +153,8 @@ export async function PATCH(request: Request, { params }: Props) {
         countryName: updated.country.name,
         regionName: updated.region.name,
         address: updated.address,
+        latitude: updated.latitude,
+        longitude: updated.longitude,
         email: updated.email,
         phone: updated.phone,
         currency: updated.currency,

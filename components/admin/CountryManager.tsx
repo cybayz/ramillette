@@ -36,6 +36,10 @@ export interface AdminCountry {
   phonePrefix: string;
   standardShippingFee: number;
   freeShippingThreshold: number;
+  distanceDeliveryEnabled?: boolean;
+  freeDeliveryRadiusKm?: number;
+  outsideRadiusFreeThreshold?: number;
+  outsideRadiusShippingFee?: number | null;
   giftWrapFee?: number;
   allowGiftWrap?: boolean;
   giftWrapOptions?: GiftWrapOption[];
@@ -87,6 +91,10 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
   const [phonePrefix, setPhonePrefix] = useState("");
   const [standardShippingFee, setStandardShippingFee] = useState(30);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(900);
+  const [distanceDeliveryEnabled, setDistanceDeliveryEnabled] = useState(false);
+  const [freeDeliveryRadiusKm, setFreeDeliveryRadiusKm] = useState(10);
+  const [outsideRadiusFreeThreshold, setOutsideRadiusFreeThreshold] = useState(200);
+  const [outsideRadiusShippingFee, setOutsideRadiusShippingFee] = useState<string>("");
   const [giftWrapFee, setGiftWrapFee] = useState(25);
   const [allowGiftWrap, setAllowGiftWrap] = useState(true);
   const [giftWrapOptions, setGiftWrapOptions] = useState<GiftWrapOption[]>([]);
@@ -207,6 +215,10 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
     setPhonePrefix("+966");
     setStandardShippingFee(35);
     setFreeShippingThreshold(900);
+    setDistanceDeliveryEnabled(false);
+    setFreeDeliveryRadiusKm(10);
+    setOutsideRadiusFreeThreshold(200);
+    setOutsideRadiusShippingFee("");
     setGiftWrapFee(25);
     setAllowGiftWrap(true);
     setGiftWrapOptions([
@@ -295,6 +307,14 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
     setPhonePrefix(c.phonePrefix);
     setStandardShippingFee(c.standardShippingFee);
     setFreeShippingThreshold(c.freeShippingThreshold);
+    setDistanceDeliveryEnabled(Boolean(c.distanceDeliveryEnabled));
+    setFreeDeliveryRadiusKm(c.freeDeliveryRadiusKm ?? 10);
+    setOutsideRadiusFreeThreshold(c.outsideRadiusFreeThreshold ?? 200);
+    setOutsideRadiusShippingFee(
+      c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
+        ? String(c.outsideRadiusShippingFee)
+        : ""
+    );
     setGiftWrapFee(c.giftWrapFee !== undefined ? c.giftWrapFee : 25);
     setAllowGiftWrap(c.allowGiftWrap !== undefined ? c.allowGiftWrap : true);
     setGiftWrapOptions(
@@ -451,6 +471,13 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
         phonePrefix: phonePrefix.trim(),
         standardShippingFee: Number(standardShippingFee),
         freeShippingThreshold: Number(freeShippingThreshold),
+        distanceDeliveryEnabled: Boolean(distanceDeliveryEnabled),
+        freeDeliveryRadiusKm: Number(freeDeliveryRadiusKm) || 10,
+        outsideRadiusFreeThreshold: Number(outsideRadiusFreeThreshold) || 0,
+        outsideRadiusShippingFee:
+          outsideRadiusShippingFee.trim() !== ""
+            ? Number(outsideRadiusShippingFee)
+            : null,
         giftWrapFee: Number(giftWrapFee),
         allowGiftWrap: Boolean(allowGiftWrap),
         giftWrapOptions,
@@ -616,7 +643,9 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                     {c.currency} {c.standardShippingFee}
                   </span>
                   <span className="text-[10px] text-emerald-600 block">
-                    Free over {c.currency} {c.freeShippingThreshold}
+                    {c.distanceDeliveryEnabled
+                      ? `Free < ${c.freeDeliveryRadiusKm ?? 10} km • Outside: Free ≥ ${c.currency} ${c.outsideRadiusFreeThreshold ?? 200}`
+                      : `Free over ${c.currency} ${c.freeShippingThreshold}`}
                   </span>
                 </div>
 
@@ -915,8 +944,88 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                         className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold focus:outline-none focus:border-[#b6713e]"
                       />
                       <span className="text-[10px] text-neutral-400 block mt-0.5">
-                        Orders above this amount qualify for complimentary free delivery.
+                        Orders above this amount qualify for complimentary free delivery (Standard mode).
                       </span>
+                    </div>
+
+                    {/* Distance-Based Delivery Rules (Alongside Standard) */}
+                    <div className="pt-3 border-t border-neutral-200 space-y-3">
+                      <label className="flex items-center justify-between gap-2 cursor-pointer bg-white p-2.5 rounded border border-neutral-200">
+                        <div>
+                          <span className="text-xs font-bold text-[#1c1c1c] block">
+                            Enable Distance-Based Delivery Rule
+                          </span>
+                          <span className="text-[10px] text-neutral-500 block">
+                            Uses Google Maps distance from store pin alongside standard fee rules.
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={distanceDeliveryEnabled}
+                          onChange={(e) => setDistanceDeliveryEnabled(e.target.checked)}
+                          className="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0"
+                        />
+                      </label>
+
+                      {distanceDeliveryEnabled && (
+                        <div className="space-y-2.5 bg-emerald-50/50 border border-emerald-200/80 rounded p-3">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                              Free Delivery Radius (km) *
+                            </label>
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={freeDeliveryRadiusKm}
+                              onChange={(e) =>
+                                setFreeDeliveryRadiusKm(parseFloat(e.target.value) || 0)
+                              }
+                              className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                            />
+                            <span className="text-[10px] text-neutral-500 block mt-0.5">
+                              Orders strictly below this distance (&lt; {freeDeliveryRadiusKm || 0} km) get Free Delivery regardless of order total.
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                              Outside-Radius Free Delivery Min Order ({currency}) *
+                            </label>
+                            <input
+                              type="number"
+                              step="1"
+                              min="0"
+                              value={outsideRadiusFreeThreshold}
+                              onChange={(e) =>
+                                setOutsideRadiusFreeThreshold(parseFloat(e.target.value) || 0)
+                              }
+                              className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                            />
+                            <span className="text-[10px] text-neutral-500 block mt-0.5">
+                              If customer is ≥ {freeDeliveryRadiusKm || 0} km away, delivery is free only when order subtotal is ≥ this value.
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                              Outside-Radius Delivery Fee ({currency}) (optional)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              placeholder={`Defaults to Standard Fee (${currency} ${standardShippingFee})`}
+                              value={outsideRadiusShippingFee}
+                              onChange={(e) => setOutsideRadiusShippingFee(e.target.value)}
+                              className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                            />
+                            <span className="text-[10px] text-neutral-500 block mt-0.5">
+                              Charged outside {freeDeliveryRadiusKm || 0} km when below minimum order. Leave blank to use Standard Delivery Fee.
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
