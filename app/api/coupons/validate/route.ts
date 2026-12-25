@@ -74,6 +74,16 @@ export async function POST(request: Request) {
     }
 
     // Calculate discount
+    if (coupon.type === "BUY_X_GET_LOWEST_FREE") {
+      return NextResponse.json(
+        {
+          code: "AUTO_COMBO_ONLY",
+          error: `Combo offer "${coupon.code}" applies automatically in your cart when you add qualifying items.`,
+        },
+        { status: 400 }
+      );
+    }
+
     let discountAmount = 0;
     if (coupon.type === "PERCENTAGE") {
       discountAmount = (subtotal * Number(coupon.value)) / 100;

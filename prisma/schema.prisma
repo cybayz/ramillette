@@ -52,6 +52,7 @@ enum FulfillmentStatus {
 enum DiscountType {
   PERCENTAGE
   FIXED_AMOUNT
+  BUY_X_GET_LOWEST_FREE
 }
 
 enum InventoryTransactionType {
@@ -474,9 +475,14 @@ model Coupon {
   code            String       @unique
   type            DiscountType @default(PERCENTAGE)
   value           Decimal      @db.Decimal(10, 2)
-  minimumOrder    Decimal?     @db.Decimal(10, 2)
-  maximumDiscount Decimal?     @db.Decimal(10, 2)
-  usageLimit      Int?
+  minimumOrder       Decimal?     @db.Decimal(10, 2)
+  maximumDiscount    Decimal?     @db.Decimal(10, 2)
+  requiredQuantity   Int?
+  freeQuantity       Int          @default(1)
+  repeatOffer        Boolean      @default(true)
+  includedProductIds String[]     @default([])
+  excludedProductIds String[]     @default([])
+  usageLimit         Int?
   usedCount       Int          @default(0)
   startsAt        DateTime?
   expiresAt       DateTime?

@@ -26,6 +26,11 @@ export async function GET() {
         value: Number(c.value),
         minimumOrder: c.minimumOrder ? Number(c.minimumOrder) : null,
         maximumDiscount: c.maximumDiscount ? Number(c.maximumDiscount) : null,
+        requiredQuantity: c.requiredQuantity ?? null,
+        freeQuantity: c.freeQuantity ?? 1,
+        repeatOffer: c.repeatOffer ?? true,
+        includedProductIds: Array.isArray(c.includedProductIds) ? c.includedProductIds : [],
+        excludedProductIds: Array.isArray(c.excludedProductIds) ? c.excludedProductIds : [],
         description: c.description || "",
       }));
 

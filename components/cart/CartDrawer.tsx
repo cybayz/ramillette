@@ -108,7 +108,11 @@ export function CartDrawer() {
 
   const subtotal = getSubtotal();
   const totalCount = getTotalItems();
-  const autoOfferResult = resolveAutoApplyOffer(autoOffers, subtotal);
+  const autoOfferResult = resolveAutoApplyOffer(
+    autoOffers,
+    subtotal,
+    items.map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.price }))
+  );
   const autoDiscount = autoOfferResult.discountAmount;
   const effectiveSubtotal = Math.max(0, subtotal - autoDiscount);
 

@@ -31,27 +31,77 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { code, type, value, minimumOrder, usageLimit, isPublic, autoApply, description } = body;
+    const {
+      code,
+      type,
+      value = 0,
+      minimumOrder,
+      requiredQuantity,
+      freeQuantity = 1,
+      repeatOffer = true,
+      includedProductIds = [],
+      excludedProductIds = [],
+      startsAt,
+      expiresAt,
+      usageLimit,
+      isPublic,
+      autoApply,
+      description,
+    } = body;
 
-    const isAutoApply = Boolean(autoApply);
-    if ((!code && !isAutoApply) || value === undefined) {
+    const normalizedType =
+      type === "BUY_X_GET_LOWEST_FREE"
+        ? "BUY_X_GET_LOWEST_FREE"
+        : type === "FIXED_AMOUNT"
+        ? "FIXED_AMOUNT"
+        : "PERCENTAGE";
+
+    const isCombo = normalizedType === "BUY_X_GET_LOWEST_FREE";
+    const isAutoApply = isCombo ? true : Boolean(autoApply);
+    if ((!code && !isAutoApply) || (!isCombo && value === undefined)) {
       return NextResponse.json(
         { error: "Code and discount value are required" },
         { status: 400 }
       );
     }
 
-    const cleanCode = code && code.trim()
-      ? code.trim().toUpperCase()
-      : `AUTO-${type === "FIXED_AMOUNT" ? "FLAT" : "PCT"}${Number(value)}-${Date.now().toString().slice(-4)}`;
+    const parsedReqQty = isCombo ? Math.max(2, parseInt(String(requiredQuantity || 5), 10) || 5) : null;
+    const parsedFreeQty = isCombo ? Math.max(1, parseInt(String(freeQuantity || 1), 10) || 1) : 1;
+    if (isCombo && parsedFreeQty >= (parsedReqQty || 2)) {
+      return NextResponse.json(
+        { error: "Free quantity must be less than total required quantity." },
+        { status: 400 }
+      );
+    }
+
+    const cleanCode =
+      code && code.trim()
+        ? code.trim().toUpperCase()
+        : isCombo
+        ? `COMBO-${parsedReqQty}-${Date.now().toString().slice(-4)}`
+        : `AUTO-${normalizedType === "FIXED_AMOUNT" ? "FLAT" : "PCT"}${Number(value)}-${Date.now().toString().slice(-4)}`;
+
+    const cleanIncluded = Array.isArray(includedProductIds)
+      ? includedProductIds.map((x) => String(x).trim()).filter(Boolean)
+      : [];
+    const cleanExcluded = Array.isArray(excludedProductIds)
+      ? excludedProductIds.map((x) => String(x).trim()).filter(Boolean)
+      : [];
 
     try {
       const coupon = await prisma.coupon.create({
         data: {
           code: cleanCode,
-          type: type === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "PERCENTAGE",
-          value: Number(value),
+          type: normalizedType,
+          value: isCombo ? 0 : Number(value),
           minimumOrder: minimumOrder ? Number(minimumOrder) : null,
+          requiredQuantity: parsedReqQty,
+          freeQuantity: parsedFreeQty,
+          repeatOffer: Boolean(repeatOffer),
+          includedProductIds: cleanIncluded,
+          excludedProductIds: cleanExcluded,
+          startsAt: startsAt ? new Date(startsAt) : null,
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
           usageLimit: usageLimit ? Number(usageLimit) : null,
           isPublic: isAutoApply ? false : (isPublic !== undefined ? Boolean(isPublic) : true),
           autoApply: isAutoApply,
@@ -104,10 +154,49 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json();
-    const { id, code, type, active, isPublic, autoApply, description, value, minimumOrder, usageLimit } = body;
+    const {
+      id,
+      code,
+      type,
+      active,
+      isPublic,
+      autoApply,
+      description,
+      value,
+      minimumOrder,
+      requiredQuantity,
+      freeQuantity,
+      repeatOffer,
+      includedProductIds,
+      excludedProductIds,
+      startsAt,
+      expiresAt,
+      usageLimit,
+    } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Coupon ID is required" }, { status: 400 });
+    }
+
+    const normalizedType =
+      type === "BUY_X_GET_LOWEST_FREE"
+        ? "BUY_X_GET_LOWEST_FREE"
+        : type === "FIXED_AMOUNT"
+        ? "FIXED_AMOUNT"
+        : type !== undefined
+        ? "PERCENTAGE"
+        : undefined;
+
+    if (
+      normalizedType === "BUY_X_GET_LOWEST_FREE" &&
+      requiredQuantity !== undefined &&
+      freeQuantity !== undefined &&
+      Number(freeQuantity) >= Number(requiredQuantity)
+    ) {
+      return NextResponse.json(
+        { error: "Free quantity must be less than total required quantity." },
+        { status: 400 }
+      );
     }
 
     let updated;
@@ -116,7 +205,7 @@ export async function PATCH(request: Request) {
         where: { id },
         data: {
           ...(code !== undefined ? { code: code.trim().toUpperCase() } : {}),
-          ...(type !== undefined ? { type: type === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "PERCENTAGE" } : {}),
+          ...(normalizedType !== undefined ? { type: normalizedType } : {}),
           ...(active !== undefined ? { active: Boolean(active) } : {}),
           ...(isPublic !== undefined ? { isPublic: Boolean(isPublic) } : {}),
           ...(autoApply !== undefined ? { autoApply: Boolean(autoApply) } : {}),
@@ -124,6 +213,38 @@ export async function PATCH(request: Request) {
           ...(value !== undefined ? { value: Number(value) } : {}),
           ...(minimumOrder !== undefined
             ? { minimumOrder: minimumOrder ? Number(minimumOrder) : null }
+            : {}),
+          ...(requiredQuantity !== undefined
+            ? {
+                requiredQuantity:
+                  requiredQuantity === null || requiredQuantity === ""
+                    ? null
+                    : Math.max(2, parseInt(String(requiredQuantity), 10) || 2),
+              }
+            : {}),
+          ...(freeQuantity !== undefined
+            ? { freeQuantity: Math.max(1, parseInt(String(freeQuantity), 10) || 1) }
+            : {}),
+          ...(repeatOffer !== undefined ? { repeatOffer: Boolean(repeatOffer) } : {}),
+          ...(includedProductIds !== undefined
+            ? {
+                includedProductIds: Array.isArray(includedProductIds)
+                  ? includedProductIds.map((x) => String(x).trim()).filter(Boolean)
+                  : [],
+              }
+            : {}),
+          ...(excludedProductIds !== undefined
+            ? {
+                excludedProductIds: Array.isArray(excludedProductIds)
+                  ? excludedProductIds.map((x) => String(x).trim()).filter(Boolean)
+                  : [],
+              }
+            : {}),
+          ...(startsAt !== undefined
+            ? { startsAt: startsAt ? new Date(startsAt) : null }
+            : {}),
+          ...(expiresAt !== undefined
+            ? { expiresAt: expiresAt ? new Date(expiresAt) : null }
             : {}),
           ...(usageLimit !== undefined
             ? { usageLimit: usageLimit ? Number(usageLimit) : null }

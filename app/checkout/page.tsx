@@ -370,7 +370,11 @@ export default function CheckoutPage() {
   // --- Derived totals (computed before hooks that depend on them) ---
   const subtotal = getSubtotal();
   const manualDiscount = getDiscountTotal();
-  const autoOfferResult = resolveAutoApplyOffer(autoOffers, subtotal);
+  const autoOfferResult = resolveAutoApplyOffer(
+    autoOffers,
+    subtotal,
+    items.map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.price }))
+  );
   const autoDiscount = autoOfferResult.discountAmount;
   const usingAutoOffer = autoOfferResult.appliedOffer !== null && autoDiscount >= manualDiscount && autoDiscount > 0;
   const discount = Math.max(manualDiscount, autoDiscount);

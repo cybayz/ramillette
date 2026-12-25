@@ -221,6 +221,7 @@ export async function POST(request: Request) {
       if (
         coupon &&
         coupon.active &&
+        coupon.type !== "BUY_X_GET_LOWEST_FREE" &&
         (!coupon.startsAt || new Date() >= coupon.startsAt) &&
         (!coupon.expiresAt || new Date() <= coupon.expiresAt) &&
         (!coupon.minimumOrder || calculatedSubtotal >= Number(coupon.minimumOrder)) &&
@@ -256,10 +257,23 @@ export async function POST(request: Request) {
         value: Number(c.value),
         minimumOrder: c.minimumOrder ? Number(c.minimumOrder) : null,
         maximumDiscount: c.maximumDiscount ? Number(c.maximumDiscount) : null,
+        requiredQuantity: c.requiredQuantity ?? null,
+        freeQuantity: c.freeQuantity ?? 1,
+        repeatOffer: c.repeatOffer ?? true,
+        includedProductIds: Array.isArray(c.includedProductIds) ? c.includedProductIds : [],
+        excludedProductIds: Array.isArray(c.excludedProductIds) ? c.excludedProductIds : [],
         description: c.description || "",
       }));
 
-    const autoResolved = resolveAutoApplyOffer(eligibleAutoOffers, calculatedSubtotal);
+    const autoResolved = resolveAutoApplyOffer(
+      eligibleAutoOffers,
+      calculatedSubtotal,
+      validatedOrderItems.map((oi) => ({
+        productId: oi.productId,
+        quantity: oi.quantity,
+        unitPrice: oi.unitPrice,
+      }))
+    );
 
     let discountAmount = manualDiscountAmount;
     let appliedCouponId: string | null = manualCouponId;

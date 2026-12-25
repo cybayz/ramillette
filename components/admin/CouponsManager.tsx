@@ -20,8 +20,10 @@ import {
   SlidersHorizontal,
   Zap,
   PartyPopper,
+  Gift,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ProductScopePicker, type SimpleProductOption } from "./ProductScopePicker";
 
 export interface CouponItem {
   id: string;
@@ -29,6 +31,13 @@ export interface CouponItem {
   type: string;
   value: number;
   minimumOrder?: number | null;
+  requiredQuantity?: number | null;
+  freeQuantity?: number;
+  repeatOffer?: boolean;
+  includedProductIds?: string[];
+  excludedProductIds?: string[];
+  startsAt?: string | null;
+  expiresAt?: string | null;
   usageLimit?: number | null;
   usedCount: number;
   isPublic: boolean;
@@ -37,10 +46,22 @@ export interface CouponItem {
   active: boolean;
 }
 
+function formatOfferHeadline(c: Pick<CouponItem, "type" | "value" | "requiredQuantity" | "freeQuantity">) {
+  if (c.type === "BUY_X_GET_LOWEST_FREE") {
+    const req = Math.max(2, Number(c.requiredQuantity || 5));
+    const free = Math.max(1, Number(c.freeQuantity || 1));
+    const paid = Math.max(1, req - free);
+    return `${paid} + ${free} FREE (Min ${req} items)`;
+  }
+  return c.type === "PERCENTAGE" ? `${c.value}% OFF` : `QAR ${c.value} OFF`;
+}
+
 export function CouponsManager({
   initialCoupons,
+  products = [],
 }: {
   initialCoupons: CouponItem[];
+  products?: SimpleProductOption[];
 }) {
   const [coupons, setCoupons] = useState<CouponItem[]>(initialCoupons);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -50,9 +71,15 @@ export function CouponsManager({
 
   // New Coupon Form State
   const [code, setCode] = useState("");
-  const [type, setType] = useState<"PERCENTAGE" | "FIXED_AMOUNT">("PERCENTAGE");
+  const [type, setType] = useState<"PERCENTAGE" | "FIXED_AMOUNT" | "BUY_X_GET_LOWEST_FREE">("PERCENTAGE");
   const [value, setValue] = useState<number>(10);
   const [minimumOrder, setMinimumOrder] = useState<number>(200);
+  const [requiredQuantity, setRequiredQuantity] = useState<number>(5);
+  const [freeQuantity, setFreeQuantity] = useState<number>(1);
+  const [repeatOffer, setRepeatOffer] = useState<boolean>(true);
+  const [includedProductIds, setIncludedProductIds] = useState<string[]>([]);
+  const [excludedProductIds, setExcludedProductIds] = useState<string[]>([]);
+  const [expiresAt, setExpiresAt] = useState<string>("");
   const [usageLimit, setUsageLimit] = useState<number>(500);
   const [isPublic, setIsPublic] = useState<boolean>(true);
   const [autoApply, setAutoApply] = useState<boolean>(false);
@@ -61,9 +88,15 @@ export function CouponsManager({
 
   // Edit Coupon Form State
   const [editCode, setEditCode] = useState("");
-  const [editType, setEditType] = useState<"PERCENTAGE" | "FIXED_AMOUNT">("PERCENTAGE");
+  const [editType, setEditType] = useState<"PERCENTAGE" | "FIXED_AMOUNT" | "BUY_X_GET_LOWEST_FREE">("PERCENTAGE");
   const [editValue, setEditValue] = useState<number>(10);
   const [editMinimumOrder, setEditMinimumOrder] = useState<number | "">("");
+  const [editRequiredQuantity, setEditRequiredQuantity] = useState<number>(5);
+  const [editFreeQuantity, setEditFreeQuantity] = useState<number>(1);
+  const [editRepeatOffer, setEditRepeatOffer] = useState<boolean>(true);
+  const [editIncludedProductIds, setEditIncludedProductIds] = useState<string[]>([]);
+  const [editExcludedProductIds, setEditExcludedProductIds] = useState<string[]>([]);
+  const [editExpiresAt, setEditExpiresAt] = useState<string>("");
   const [editUsageLimit, setEditUsageLimit] = useState<number | "">("");
   const [editIsPublic, setEditIsPublic] = useState<boolean>(true);
   const [editAutoApply, setEditAutoApply] = useState<boolean>(false);
@@ -147,7 +180,9 @@ export function CouponsManager({
   // Create Coupon
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim() && !autoApply) return;
+    const isCombo = type === "BUY_X_GET_LOWEST_FREE";
+    const effectiveAutoApply = isCombo ? true : autoApply;
+    if (!code.trim() && !effectiveAutoApply) return;
 
     setIsSubmitting(true);
     setError("");
@@ -160,11 +195,17 @@ export function CouponsManager({
         body: JSON.stringify({
           code: code.trim().toUpperCase(),
           type,
-          value,
-          minimumOrder,
+          value: isCombo ? 0 : value,
+          minimumOrder: isCombo ? (minimumOrder || null) : minimumOrder,
+          requiredQuantity: isCombo ? requiredQuantity : null,
+          freeQuantity: isCombo ? freeQuantity : 1,
+          repeatOffer: isCombo ? repeatOffer : true,
+          includedProductIds: isCombo ? includedProductIds : [],
+          excludedProductIds: isCombo ? excludedProductIds : [],
+          expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59`).toISOString() : null,
           usageLimit,
-          isPublic: autoApply ? false : isPublic,
-          autoApply,
+          isPublic: effectiveAutoApply ? false : isPublic,
+          autoApply: effectiveAutoApply,
           description: description.trim(),
         }),
       });
@@ -182,6 +223,13 @@ export function CouponsManager({
           type: data.type,
           value: Number(data.value),
           minimumOrder: data.minimumOrder ? Number(data.minimumOrder) : null,
+          requiredQuantity: data.requiredQuantity ?? null,
+          freeQuantity: data.freeQuantity ?? 1,
+          repeatOffer: data.repeatOffer ?? true,
+          includedProductIds: Array.isArray(data.includedProductIds) ? data.includedProductIds : [],
+          excludedProductIds: Array.isArray(data.excludedProductIds) ? data.excludedProductIds : [],
+          startsAt: data.startsAt || null,
+          expiresAt: data.expiresAt || null,
           usageLimit: data.usageLimit ? Number(data.usageLimit) : null,
           usedCount: 0,
           isPublic: data.isPublic,
@@ -195,6 +243,9 @@ export function CouponsManager({
       setCode("");
       setDescription("");
       setAutoApply(false);
+      setIncludedProductIds([]);
+      setExcludedProductIds([]);
+      setExpiresAt("");
       setShowAddForm(false);
       setMessage(
         data.autoApply
@@ -215,9 +266,21 @@ export function CouponsManager({
   const handleOpenEdit = (c: CouponItem) => {
     setEditingCoupon(c);
     setEditCode(c.code);
-    setEditType(c.type === "FIXED_AMOUNT" ? "FIXED_AMOUNT" : "PERCENTAGE");
+    setEditType(
+      c.type === "BUY_X_GET_LOWEST_FREE"
+        ? "BUY_X_GET_LOWEST_FREE"
+        : c.type === "FIXED_AMOUNT"
+        ? "FIXED_AMOUNT"
+        : "PERCENTAGE"
+    );
     setEditValue(c.value);
     setEditMinimumOrder(c.minimumOrder ?? "");
+    setEditRequiredQuantity(c.requiredQuantity ?? 5);
+    setEditFreeQuantity(c.freeQuantity ?? 1);
+    setEditRepeatOffer(c.repeatOffer ?? true);
+    setEditIncludedProductIds(Array.isArray(c.includedProductIds) ? c.includedProductIds : []);
+    setEditExcludedProductIds(Array.isArray(c.excludedProductIds) ? c.excludedProductIds : []);
+    setEditExpiresAt(c.expiresAt ? String(c.expiresAt).slice(0, 10) : "");
     setEditUsageLimit(c.usageLimit ?? "");
     setEditIsPublic(c.isPublic);
     setEditAutoApply(Boolean(c.autoApply));
@@ -229,6 +292,8 @@ export function CouponsManager({
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCoupon || !editCode.trim()) return;
+    const isEditCombo = editType === "BUY_X_GET_LOWEST_FREE";
+    const effectiveEditAutoApply = isEditCombo ? true : editAutoApply;
 
     setIsUpdating(true);
     try {
@@ -239,11 +304,17 @@ export function CouponsManager({
           id: editingCoupon.id,
           code: editCode.trim().toUpperCase(),
           type: editType,
-          value: Number(editValue),
+          value: isEditCombo ? 0 : Number(editValue),
           minimumOrder: editMinimumOrder === "" ? null : Number(editMinimumOrder),
+          requiredQuantity: isEditCombo ? editRequiredQuantity : null,
+          freeQuantity: isEditCombo ? editFreeQuantity : 1,
+          repeatOffer: isEditCombo ? editRepeatOffer : true,
+          includedProductIds: isEditCombo ? editIncludedProductIds : [],
+          excludedProductIds: isEditCombo ? editExcludedProductIds : [],
+          expiresAt: editExpiresAt ? new Date(`${editExpiresAt}T23:59:59`).toISOString() : null,
           usageLimit: editUsageLimit === "" ? null : Number(editUsageLimit),
-          isPublic: editAutoApply ? false : editIsPublic,
-          autoApply: editAutoApply,
+          isPublic: effectiveEditAutoApply ? false : editIsPublic,
+          autoApply: effectiveEditAutoApply,
           description: editDescription.trim(),
           active: editActive,
         }),
@@ -259,11 +330,17 @@ export function CouponsManager({
                 ...c,
                 code: editCode.trim().toUpperCase(),
                 type: editType,
-                value: Number(editValue),
+                value: isEditCombo ? 0 : Number(editValue),
                 minimumOrder: editMinimumOrder === "" ? null : Number(editMinimumOrder),
+                requiredQuantity: isEditCombo ? editRequiredQuantity : null,
+                freeQuantity: isEditCombo ? editFreeQuantity : 1,
+                repeatOffer: isEditCombo ? editRepeatOffer : true,
+                includedProductIds: isEditCombo ? editIncludedProductIds : [],
+                excludedProductIds: isEditCombo ? editExcludedProductIds : [],
+                expiresAt: editExpiresAt ? new Date(`${editExpiresAt}T23:59:59`).toISOString() : null,
                 usageLimit: editUsageLimit === "" ? null : Number(editUsageLimit),
-                isPublic: editAutoApply ? false : editIsPublic,
-                autoApply: editAutoApply,
+                isPublic: effectiveEditAutoApply ? false : editIsPublic,
+                autoApply: effectiveEditAutoApply,
                 description: editDescription.trim(),
                 active: editActive,
               }
@@ -321,13 +398,27 @@ export function CouponsManager({
     return true;
   });
 
-  const openCreateForm = (presetAutoApply: boolean) => {
-    setAutoApply(presetAutoApply);
-    setCode(presetAutoApply ? "AUTO200" : "");
-    setType("PERCENTAGE");
-    setValue(10);
-    setMinimumOrder(200);
-    setDescription(presetAutoApply ? "Automatic 10% off on orders above QAR 200" : "");
+  const openCreateForm = (preset: "COUPON" | "AUTO" | "COMBO") => {
+    const isAuto = preset !== "COUPON";
+    const isCombo = preset === "COMBO";
+    setAutoApply(isAuto);
+    setCode(isCombo ? "COMBO4PLUS1" : isAuto ? "AUTO200" : "");
+    setType(isCombo ? "BUY_X_GET_LOWEST_FREE" : "PERCENTAGE");
+    setValue(isCombo ? 0 : 10);
+    setMinimumOrder(isCombo ? 0 : 200);
+    setRequiredQuantity(5);
+    setFreeQuantity(1);
+    setRepeatOffer(true);
+    setIncludedProductIds([]);
+    setExcludedProductIds([]);
+    setExpiresAt("");
+    setDescription(
+      isCombo
+        ? "Buy 5 perfumes and get the lowest-priced item FREE!"
+        : isAuto
+        ? "Automatic 10% off on orders above QAR 200"
+        : ""
+    );
     setShowAddForm(true);
   };
 
@@ -347,7 +438,16 @@ export function CouponsManager({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => openCreateForm(true)}
+            onClick={() => openCreateForm("COMBO")}
+            className="h-10 px-4 rounded-[5px] bg-[#b6713e] hover:bg-[#9b5d30] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+          >
+            <Gift size={14} />
+            <span>Create 4 + 1 Combo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCreateForm("AUTO")}
             className="h-10 px-4 rounded-[5px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
           >
             <Zap size={14} />
@@ -359,7 +459,7 @@ export function CouponsManager({
               if (showAddForm) {
                 setShowAddForm(false);
               } else {
-                openCreateForm(false);
+                openCreateForm("COUPON");
               }
             }}
             className="btn-primary h-10 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
@@ -402,14 +502,24 @@ export function CouponsManager({
               Automatically applies in Cart &amp; Checkout as soon as the minimum order amount is reached — with a progress tracker before unlocking and a party popper celebration once applied.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => openCreateForm(true)}
-            className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1.5 shrink-0"
-          >
-            <Plus size={13} />
-            <span>Add Auto-Apply Offer</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openCreateForm("COMBO")}
+              className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1.5"
+            >
+              <Gift size={13} className="text-[#b6713e]" />
+              <span>Add Combo (Lowest Free)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateForm("AUTO")}
+              className="btn-secondary h-8 px-3 text-xs font-bold flex items-center gap-1.5"
+            >
+              <Plus size={13} />
+              <span>Add Auto-Apply Offer</span>
+            </button>
+          </div>
         </div>
 
         {autoApplyOffers.length === 0 ? (
@@ -444,11 +554,32 @@ export function CouponsManager({
                     </button>
                   </div>
                   <div className="text-base font-extrabold text-[#1c1c1c]">
-                    {offer.type === "PERCENTAGE" ? `${offer.value}% OFF` : `QAR ${offer.value} OFF`}
-                    <span className="text-xs font-semibold text-neutral-500 ml-1.5">
-                      {offer.minimumOrder ? `on orders ≥ QAR ${offer.minimumOrder}` : "on all orders"}
-                    </span>
+                    {formatOfferHeadline(offer)}
+                    {offer.type !== "BUY_X_GET_LOWEST_FREE" && (
+                      <span className="text-xs font-semibold text-neutral-500 ml-1.5">
+                        {offer.minimumOrder ? `on orders ≥ QAR ${offer.minimumOrder}` : "on all orders"}
+                      </span>
+                    )}
                   </div>
+                  {offer.type === "BUY_X_GET_LOWEST_FREE" && (
+                    <div className="flex flex-wrap gap-1 text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-[#fbf9f5] border border-[#ecdec1] text-[#8c4c1d] font-semibold">
+                        {(offer.includedProductIds?.length || 0) > 0
+                          ? `${offer.includedProductIds!.length} included`
+                          : "All products"}
+                      </span>
+                      {(offer.excludedProductIds?.length || 0) > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 font-semibold">
+                          {offer.excludedProductIds!.length} excluded
+                        </span>
+                      )}
+                      {offer.expiresAt && (
+                        <span className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 font-semibold">
+                          Ends {new Date(offer.expiresAt).toLocaleDateString()}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-[11px] text-neutral-500 line-clamp-2">
                     {offer.description || `Automatically applies ${offer.code}`}
                   </p>
@@ -528,28 +659,103 @@ export function CouponsManager({
               </label>
               <select
                 value={type}
-                onChange={(e: any) => setType(e.target.value)}
+                onChange={(e: any) => {
+                  const nextType = e.target.value;
+                  setType(nextType);
+                  if (nextType === "BUY_X_GET_LOWEST_FREE") {
+                    setAutoApply(true);
+                    setMinimumOrder(0);
+                  }
+                }}
                 className="w-full text-xs p-2.5 border border-[#e5e5e5] rounded-[5px] bg-white font-semibold focus:outline-none focus:border-[#b6713e]"
               >
                 <option value="PERCENTAGE">Percentage (%) Off</option>
                 <option value="FIXED_AMOUNT">Fixed Amount (QAR) Off</option>
+                <option value="BUY_X_GET_LOWEST_FREE">Buy X Items, Get Lowest Free (Combo)</option>
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                Discount Value ({type === "PERCENTAGE" ? "%" : "QAR"}) *
-              </label>
-              <input
-                type="number"
-                required
-                step="1"
-                value={value}
-                onChange={(e) => setValue(parseFloat(e.target.value) || 0)}
-                className="w-full text-xs p-2.5 border border-[#e5e5e5] rounded-[5px] font-bold focus:outline-none focus:border-[#b6713e]"
+            {type === "BUY_X_GET_LOWEST_FREE" ? (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
+                  Required Quantity (e.g. 5 for 4+1) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={2}
+                  step="1"
+                  value={requiredQuantity}
+                  onChange={(e) => setRequiredQuantity(Math.max(2, parseInt(e.target.value, 10) || 2))}
+                  className="w-full text-xs p-2.5 border border-[#e5e5e5] rounded-[5px] font-bold focus:outline-none focus:border-[#b6713e]"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
+                  Discount Value ({type === "PERCENTAGE" ? "%" : "QAR"}) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  step="1"
+                  value={value}
+                  onChange={(e) => setValue(parseFloat(e.target.value) || 0)}
+                  className="w-full text-xs p-2.5 border border-[#e5e5e5] rounded-[5px] font-bold focus:outline-none focus:border-[#b6713e]"
+                />
+              </div>
+            )}
+          </div>
+
+          {type === "BUY_X_GET_LOWEST_FREE" && (
+            <div className="space-y-3 p-4 rounded-[8px] bg-emerald-50/50 border border-emerald-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Free Lowest-Priced Items
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={Math.max(1, requiredQuantity - 1)}
+                    value={freeQuantity}
+                    onChange={(e) => setFreeQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    className="w-full text-xs p-2 border border-neutral-300 rounded bg-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Offer Ends On (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={expiresAt}
+                    onChange={(e) => setExpiresAt(e.target.value)}
+                    className="w-full text-xs p-2 border border-neutral-300 rounded bg-white"
+                  />
+                </div>
+                <label className="flex items-center gap-2 p-2 bg-white rounded border border-neutral-200 cursor-pointer text-xs font-semibold text-neutral-700">
+                  <input
+                    type="checkbox"
+                    checked={repeatOffer}
+                    onChange={(e) => setRepeatOffer(e.target.checked)}
+                    className="accent-emerald-600"
+                  />
+                  <span>Repeat every {requiredQuantity} items (e.g. {requiredQuantity * 2} = {freeQuantity * 2} free)</span>
+                </label>
+              </div>
+
+              <ProductScopePicker
+                products={products}
+                includedIds={includedProductIds}
+                excludedIds={excludedProductIds}
+                onChange={({ includedIds, excludedIds }) => {
+                  setIncludedProductIds(includedIds);
+                  setExcludedProductIds(excludedIds);
+                }}
               />
             </div>
-          </div>
+          )}
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
@@ -763,7 +969,7 @@ export function CouponsManager({
 
                   {/* Discount */}
                   <td className="py-3.5 px-4 font-extrabold text-[#1c1c1c]">
-                    {c.type === "PERCENTAGE" ? `${c.value}% OFF` : `QAR ${c.value} OFF`}
+                    {formatOfferHeadline(c)}
                   </td>
 
                   {/* Description */}
@@ -876,7 +1082,7 @@ export function CouponsManager({
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white rounded-xl max-w-lg w-full p-6 shadow-2xl border border-neutral-200 space-y-4 text-xs"
+            className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-neutral-200 space-y-4 text-xs"
           >
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-2">
@@ -894,7 +1100,7 @@ export function CouponsManager({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
                   Coupon Code *
@@ -910,17 +1116,108 @@ export function CouponsManager({
 
               <div>
                 <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
-                  Discount Value ({editType === "PERCENTAGE" ? "%" : "QAR"}) *
+                  Offer Type
                 </label>
-                <input
-                  type="number"
-                  required
-                  value={editValue}
-                  onChange={(e) => setEditValue(parseFloat(e.target.value) || 0)}
-                  className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded font-bold"
+                <select
+                  value={editType}
+                  onChange={(e: any) => {
+                    const nextType = e.target.value;
+                    setEditType(nextType);
+                    if (nextType === "BUY_X_GET_LOWEST_FREE") {
+                      setEditAutoApply(true);
+                    }
+                  }}
+                  className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded bg-white font-semibold"
+                >
+                  <option value="PERCENTAGE">Percentage (%)</option>
+                  <option value="FIXED_AMOUNT">Fixed Amount (QAR)</option>
+                  <option value="BUY_X_GET_LOWEST_FREE">Buy X Get Lowest Free</option>
+                </select>
+              </div>
+
+              {editType === "BUY_X_GET_LOWEST_FREE" ? (
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                    Required Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    min={2}
+                    required
+                    value={editRequiredQuantity}
+                    onChange={(e) =>
+                      setEditRequiredQuantity(Math.max(2, parseInt(e.target.value, 10) || 2))
+                    }
+                    className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded font-bold"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                    Discount Value ({editType === "PERCENTAGE" ? "%" : "QAR"}) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={editValue}
+                    onChange={(e) => setEditValue(parseFloat(e.target.value) || 0)}
+                    className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded font-bold"
+                  />
+                </div>
+              )}
+            </div>
+
+            {editType === "BUY_X_GET_LOWEST_FREE" && (
+              <div className="space-y-3 p-3.5 rounded-lg bg-emerald-50/50 border border-emerald-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                      Free Items Count
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, editRequiredQuantity - 1)}
+                      value={editFreeQuantity}
+                      onChange={(e) =>
+                        setEditFreeQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))
+                      }
+                      className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded bg-white font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
+                      Offer Ends On (Optional)
+                    </label>
+                    <input
+                      type="date"
+                      value={editExpiresAt}
+                      onChange={(e) => setEditExpiresAt(e.target.value)}
+                      className="w-full text-xs px-2.5 py-1.5 border border-neutral-300 rounded bg-white"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 p-1.5 bg-white rounded border border-neutral-200 cursor-pointer text-[11px] font-semibold text-neutral-700">
+                    <input
+                      type="checkbox"
+                      checked={editRepeatOffer}
+                      onChange={(e) => setEditRepeatOffer(e.target.checked)}
+                      className="accent-emerald-600"
+                    />
+                    <span>Repeat per {editRequiredQuantity} items</span>
+                  </label>
+                </div>
+
+                <ProductScopePicker
+                  products={products}
+                  includedIds={editIncludedProductIds}
+                  excludedIds={editExcludedProductIds}
+                  onChange={({ includedIds, excludedIds }) => {
+                    setEditIncludedProductIds(includedIds);
+                    setEditExcludedProductIds(excludedIds);
+                  }}
                 />
               </div>
-            </div>
+            )}
 
             <div>
               <label className="block text-[11px] font-semibold text-neutral-700 mb-1">

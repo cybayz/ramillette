@@ -6,13 +6,16 @@ import { PartyPopper, Sparkles, Zap } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { useCountryStore } from "@/lib/store/useCountryStore";
 import { useAutoOfferStore } from "@/lib/store/useAutoOfferStore";
+import { useCartStore } from "@/lib/store/useCartStore";
 import {
+  AutoOfferCartItem,
   formatOfferRewardLabel,
   resolveAutoApplyOffer,
 } from "@/lib/coupons/autoApply";
 
 interface AutoApplyOfferBannerProps {
   subtotal: number;
+  cartItems?: AutoOfferCartItem[];
   isAr?: boolean;
   className?: string;
 }
@@ -34,14 +37,25 @@ const CONFETTI_PARTICLES = [
 
 export function AutoApplyOfferBanner({
   subtotal,
+  cartItems,
   isAr,
   className = "",
 }: AutoApplyOfferBannerProps) {
   const pathname = usePathname();
   const isArabic = isAr ?? Boolean(pathname?.startsWith("/ar"));
   const { country, config } = useCountryStore();
+  const storeItems = useCartStore((s) => s.items);
   const { offers, loaded, loadOffers, lastCelebratedOfferId, markCelebrated } =
     useAutoOfferStore();
+
+  const effectiveCartItems = useMemo<AutoOfferCartItem[]>(() => {
+    if (cartItems) return cartItems;
+    return storeItems.map((i) => ({
+      productId: i.productId,
+      quantity: i.quantity,
+      unitPrice: i.price,
+    }));
+  }, [cartItems, storeItems]);
 
   useEffect(() => {
     if (!loaded) {
@@ -50,8 +64,8 @@ export function AutoApplyOfferBanner({
   }, [loaded, loadOffers]);
 
   const resolved = useMemo(
-    () => resolveAutoApplyOffer(offers, subtotal),
-    [offers, subtotal]
+    () => resolveAutoApplyOffer(offers, subtotal, effectiveCartItems),
+    [offers, subtotal, effectiveCartItems]
   );
 
   const [burstKey, setBurstKey] = useState(0);
@@ -158,18 +172,31 @@ export function AutoApplyOfferBanner({
             </div>
 
             <p className="text-[11px] text-emerald-800/90 mt-0.5">
-              {isArabic
+              {resolved.appliedOffer.type === "BUY_X_GET_LOWEST_FREE"
+                ? isArabic
+                  ? `وفرت ${formatPrice(resolved.discountAmount, country)} تلقائياً (${resolved.freeUnitsGranted || 1} من المنتجات المؤهلة الأقل سعراً مجاناً).`
+                  : `You saved ${formatPrice(resolved.discountAmount, country)} automatically (${resolved.freeUnitsGranted || 1} lowest-priced eligible ${
+                      (resolved.freeUnitsGranted || 1) === 1 ? "item" : "items"
+                    } FREE).`
+                : isArabic
                 ? `وفرت ${formatPrice(resolved.discountAmount, country)} تلقائياً على هذا الطلب.`
                 : `You saved ${formatPrice(resolved.discountAmount, country)} automatically — no promo code needed.`}
             </p>
 
-            {resolved.nextOffer && resolved.amountNeeded > 0 && (
-              <p className="text-[11px] font-semibold text-[#8c4c1d] mt-1">
-                {isArabic
-                  ? `أضف ${formatPrice(resolved.amountNeeded, country)} إضافية للحصول على ${nextLabel}!`
-                  : `Add ${formatPrice(resolved.amountNeeded, country)} more to upgrade to ${nextLabel}!`}
-              </p>
-            )}
+            {resolved.nextOffer &&
+              (resolved.nextOffer.type === "BUY_X_GET_LOWEST_FREE"
+                ? resolved.itemsNeeded > 0
+                : resolved.amountNeeded > 0) && (
+                <p className="text-[11px] font-semibold text-[#8c4c1d] mt-1">
+                  {resolved.nextOffer.type === "BUY_X_GET_LOWEST_FREE"
+                    ? isArabic
+                      ? `أضف ${resolved.itemsNeeded} منتجات مؤهلة أخرى للحصول على ${nextLabel}!`
+                      : `Add ${resolved.itemsNeeded} more eligible item(s) to unlock ${nextLabel}!`
+                    : isArabic
+                    ? `أضف ${formatPrice(resolved.amountNeeded, country)} إضافية للحصول على ${nextLabel}!`
+                    : `Add ${formatPrice(resolved.amountNeeded, country)} more to upgrade to ${nextLabel}!`}
+                </p>
+              )}
           </div>
         </div>
       </div>
@@ -178,11 +205,14 @@ export function AutoApplyOfferBanner({
 
   // Not yet unlocked -> show progress bar toward next auto-apply offer
   const next = resolved.nextOffer!;
+  const isComboNext = next.type === "BUY_X_GET_LOWEST_FREE";
+  const reqQty = Math.max(2, Number(next.requiredQuantity || 5));
   const minRequired = Number(next.minimumOrder || 0);
-  const progressPct =
-    minRequired > 0
-      ? Math.min(100, Math.max(0, Math.round((subtotal / minRequired) * 100)))
-      : 0;
+  const progressPct = isComboNext
+    ? Math.min(100, Math.max(0, Math.round((resolved.qualifyingItemCount / reqQty) * 100)))
+    : minRequired > 0
+    ? Math.min(100, Math.max(0, Math.round((subtotal / minRequired) * 100)))
+    : 0;
   const rewardLabel = formatOfferRewardLabel(next, config.currency, isArabic);
 
   return (
@@ -192,7 +222,27 @@ export function AutoApplyOfferBanner({
       <div className="flex items-center gap-2 mb-1.5 text-xs text-[#1c1c1c]">
         <Zap size={15} className="text-[#b6713e] shrink-0" />
         <span>
-          {isArabic ? (
+          {isComboNext ? (
+            isArabic ? (
+              <>
+                أضف{" "}
+                <strong className="text-[#b6713e]">
+                  {resolved.itemsNeeded}
+                </strong>{" "}
+                {resolved.itemsNeeded === 1 ? "منتجاً مؤهلاً" : "منتجات مؤهلة"} للحصول على{" "}
+                <strong>{rewardLabel}</strong> (الأقل سعراً مجاناً)!
+              </>
+            ) : (
+              <>
+                Add{" "}
+                <strong className="text-[#b6713e]">
+                  {resolved.itemsNeeded} more
+                </strong>{" "}
+                eligible {resolved.itemsNeeded === 1 ? "item" : "items"} to get{" "}
+                <strong>{rewardLabel}</strong> (lowest-priced FREE)!
+              </>
+            )
+          ) : isArabic ? (
             <>
               أضف{" "}
               <strong className="text-[#b6713e]">
