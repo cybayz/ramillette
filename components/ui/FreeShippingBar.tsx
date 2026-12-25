@@ -90,7 +90,7 @@ export function FreeShippingBar({
           {distanceEnabled ? (
             isArabic ? (
               <>
-                توصيل مجاني ضمن مسافة <strong>{radiusKm} كم</strong> من المتجر! خارج النطاق، أضف{" "}
+                توصيل مجاني حتى مسافة <strong>{radiusKm} كم</strong> من المتجر! خارج {radiusKm} كم، أضف{" "}
                 <strong className="text-[#b6713e]">
                   {formatPrice(remaining, country)}
                 </strong>{" "}
@@ -98,7 +98,7 @@ export function FreeShippingBar({
               </>
             ) : (
               <>
-                Free delivery within <strong>{radiusKm} km</strong> of our store! Outside {radiusKm} km, add{" "}
+                Free delivery up to <strong>{radiusKm} km</strong> from our store! Outside {radiusKm} km, add{" "}
                 <strong className="text-[#b6713e]">
                   {formatPrice(remaining, country)}
                 </strong>{" "}

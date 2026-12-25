@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { GiftWrapOption } from "@/lib/country/config";
+import type { DistanceDeliverySlab } from "@/lib/shipping/distanceDelivery";
 
 export interface AdminCountry {
   code: string;
@@ -40,6 +41,7 @@ export interface AdminCountry {
   freeDeliveryRadiusKm?: number;
   outsideRadiusFreeThreshold?: number;
   outsideRadiusShippingFee?: number | null;
+  distanceDeliverySlabs?: DistanceDeliverySlab[];
   giftWrapFee?: number;
   allowGiftWrap?: boolean;
   giftWrapOptions?: GiftWrapOption[];
@@ -95,6 +97,9 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
   const [freeDeliveryRadiusKm, setFreeDeliveryRadiusKm] = useState(10);
   const [outsideRadiusFreeThreshold, setOutsideRadiusFreeThreshold] = useState(200);
   const [outsideRadiusShippingFee, setOutsideRadiusShippingFee] = useState<string>("");
+  const [distanceDeliverySlabs, setDistanceDeliverySlabs] = useState<
+    Array<{ minKm: string; maxKm: string; fee: string }>
+  >([]);
   const [giftWrapFee, setGiftWrapFee] = useState(25);
   const [allowGiftWrap, setAllowGiftWrap] = useState(true);
   const [giftWrapOptions, setGiftWrapOptions] = useState<GiftWrapOption[]>([]);
@@ -219,6 +224,7 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
     setFreeDeliveryRadiusKm(10);
     setOutsideRadiusFreeThreshold(200);
     setOutsideRadiusShippingFee("");
+    setDistanceDeliverySlabs([]);
     setGiftWrapFee(25);
     setAllowGiftWrap(true);
     setGiftWrapOptions([
@@ -314,6 +320,15 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
       c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
         ? String(c.outsideRadiusShippingFee)
         : ""
+    );
+    setDistanceDeliverySlabs(
+      Array.isArray(c.distanceDeliverySlabs)
+        ? c.distanceDeliverySlabs.map((s) => ({
+            minKm: String(s.minKm),
+            maxKm: s.maxKm !== null && s.maxKm !== undefined ? String(s.maxKm) : "",
+            fee: String(s.fee),
+          }))
+        : []
     );
     setGiftWrapFee(c.giftWrapFee !== undefined ? c.giftWrapFee : 25);
     setAllowGiftWrap(c.allowGiftWrap !== undefined ? c.allowGiftWrap : true);
@@ -478,6 +493,20 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
           outsideRadiusShippingFee.trim() !== ""
             ? Number(outsideRadiusShippingFee)
             : null,
+        distanceDeliverySlabs: distanceDeliverySlabs
+          .map((row) => ({
+            minKm: Number(row.minKm),
+            maxKm: row.maxKm.trim() === "" ? null : Number(row.maxKm),
+            fee: Number(row.fee),
+          }))
+          .filter(
+            (row) =>
+              Number.isFinite(row.minKm) &&
+              row.minKm >= 0 &&
+              Number.isFinite(row.fee) &&
+              row.fee >= 0 &&
+              (row.maxKm === null || (Number.isFinite(row.maxKm) && row.maxKm > row.minKm))
+          ),
         giftWrapFee: Number(giftWrapFee),
         allowGiftWrap: Boolean(allowGiftWrap),
         giftWrapOptions,
@@ -644,7 +673,7 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                   </span>
                   <span className="text-[10px] text-emerald-600 block">
                     {c.distanceDeliveryEnabled
-                      ? `Free < ${c.freeDeliveryRadiusKm ?? 10} km • Outside: Free ≥ ${c.currency} ${c.outsideRadiusFreeThreshold ?? 200}`
+                      ? `Free ≤ ${c.freeDeliveryRadiusKm ?? 10} km • ${c.distanceDeliverySlabs?.length || 0} slab(s) • Free ≥ ${c.currency} ${c.outsideRadiusFreeThreshold ?? 200}`
                       : `Free over ${c.currency} ${c.freeShippingThreshold}`}
                   </span>
                 </div>
@@ -984,7 +1013,7 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                               className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
                             />
                             <span className="text-[10px] text-neutral-500 block mt-0.5">
-                              Orders strictly below this distance (&lt; {freeDeliveryRadiusKm || 0} km) get Free Delivery regardless of order total.
+                              Orders up to this distance (≤ {freeDeliveryRadiusKm || 0} km) get Free Delivery regardless of order total.
                             </span>
                           </div>
 
@@ -1003,13 +1032,119 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                               className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
                             />
                             <span className="text-[10px] text-neutral-500 block mt-0.5">
-                              If customer is ≥ {freeDeliveryRadiusKm || 0} km away, delivery is free only when order subtotal is ≥ this value.
+                              Even outside {freeDeliveryRadiusKm || 0} km, delivery is free when order subtotal is ≥ this value.
                             </span>
+                          </div>
+
+                          {/* Distance Delivery Slabs */}
+                          <div className="pt-2 border-t border-emerald-200/80 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <span className="block text-[11px] font-bold text-[#1c1c1c]">
+                                  Distance Delivery Slabs (&gt; {freeDeliveryRadiusKm || 0} km)
+                                </span>
+                                <span className="text-[10px] text-neutral-500 block">
+                                  Define tiered delivery fees by km when order is below {currency} {outsideRadiusFreeThreshold || 0}. Leave &quot;To km&quot; blank for &quot;Above X km&quot;.
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const last = distanceDeliverySlabs[distanceDeliverySlabs.length - 1];
+                                  const nextMin = last
+                                    ? (last.maxKm.trim() !== "" ? last.maxKm : String((Number(last.minKm) || freeDeliveryRadiusKm) + 5))
+                                    : String(freeDeliveryRadiusKm || 50);
+                                  const nextMax = String((Number(nextMin) || 0) + 5);
+                                  const nextFee = last ? String((Number(last.fee) || 10) + 5) : "10";
+                                  setDistanceDeliverySlabs((prev) => [
+                                    ...prev,
+                                    { minKm: nextMin, maxKm: nextMax, fee: nextFee },
+                                  ]);
+                                }}
+                                className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                              >
+                                <Plus size={12} />
+                                <span>Add Slab</span>
+                              </button>
+                            </div>
+
+                            {distanceDeliverySlabs.length === 0 ? (
+                              <p className="text-[10px] text-neutral-500 italic bg-white/70 px-2.5 py-2 rounded border border-dashed border-emerald-200">
+                                No slabs added — flat fallback fee below will apply outside {freeDeliveryRadiusKm || 0} km.
+                              </p>
+                            ) : (
+                              <div className="space-y-1.5">
+                                <div className="grid grid-cols-12 gap-1.5 text-[10px] font-bold text-neutral-600 px-1">
+                                  <span className="col-span-4">From (km)</span>
+                                  <span className="col-span-4">To (km / Above)</span>
+                                  <span className="col-span-3">Fee ({currency})</span>
+                                  <span className="col-span-1"></span>
+                                </div>
+                                {distanceDeliverySlabs.map((slab, idx) => (
+                                  <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                                    <input
+                                      type="number"
+                                      step="0.5"
+                                      min="0"
+                                      value={slab.minKm}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setDistanceDeliverySlabs((prev) =>
+                                          prev.map((s, i) => (i === idx ? { ...s, minKm: val } : s))
+                                        );
+                                      }}
+                                      placeholder="50"
+                                      className="col-span-4 text-xs px-2 py-1.5 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                                    />
+                                    <input
+                                      type="number"
+                                      step="0.5"
+                                      min="0"
+                                      value={slab.maxKm}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setDistanceDeliverySlabs((prev) =>
+                                          prev.map((s, i) => (i === idx ? { ...s, maxKm: val } : s))
+                                        );
+                                      }}
+                                      placeholder="Above"
+                                      className="col-span-4 text-xs px-2 py-1.5 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                                    />
+                                    <input
+                                      type="number"
+                                      step="0.5"
+                                      min="0"
+                                      value={slab.fee}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setDistanceDeliverySlabs((prev) =>
+                                          prev.map((s, i) => (i === idx ? { ...s, fee: val } : s))
+                                        );
+                                      }}
+                                      placeholder="10"
+                                      className="col-span-3 text-xs px-2 py-1.5 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDistanceDeliverySlabs((prev) =>
+                                          prev.filter((_, i) => i !== idx)
+                                        )
+                                      }
+                                      className="col-span-1 flex items-center justify-center p-1.5 text-red-500 hover:text-red-700 cursor-pointer"
+                                      title="Remove slab"
+                                    >
+                                      <Trash2 size={13} />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
 
                           <div>
                             <label className="block text-[11px] font-semibold text-neutral-700 mb-1">
-                              Outside-Radius Delivery Fee ({currency}) (optional)
+                              Fallback Outside-Radius Delivery Fee ({currency}) (optional)
                             </label>
                             <input
                               type="number"
@@ -1021,7 +1156,7 @@ export function CountryManager({ initialCountries }: CountryManagerProps) {
                               className="w-full text-xs px-3 py-2 border border-neutral-300 rounded font-mono font-bold bg-white focus:outline-none focus:border-[#b6713e]"
                             />
                             <span className="text-[10px] text-neutral-500 block mt-0.5">
-                              Charged outside {freeDeliveryRadiusKm || 0} km when below minimum order. Leave blank to use Standard Delivery Fee.
+                              Used if no distance slab matches above {freeDeliveryRadiusKm || 0} km. Leave blank to use Standard Delivery Fee.
                             </span>
                           </div>
                         </div>

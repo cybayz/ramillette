@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession, isAdminRole } from "@/lib/auth/session";
 import { COUNTRIES, CountryCode } from "@/lib/country/config";
+import { parseDistanceSlabs } from "@/lib/shipping/distanceDelivery";
 
 export async function GET() {
   try {
@@ -34,6 +35,7 @@ export async function GET() {
         c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
           ? Number(c.outsideRadiusShippingFee)
           : null,
+      distanceDeliverySlabs: parseDistanceSlabs(c.distanceDeliverySlabs),
       giftWrapFee: Number(c.giftWrapFee ?? 25),
       allowGiftWrap: c.allowGiftWrap ?? true,
       giftWrapOptions: c.giftWrapOptions
@@ -98,6 +100,7 @@ export async function POST(request: Request) {
       freeDeliveryRadiusKm = 10,
       outsideRadiusFreeThreshold = 200,
       outsideRadiusShippingFee = null,
+      distanceDeliverySlabs = [],
       giftWrapFee = 25,
       allowGiftWrap = true,
       giftWrapOptions,
@@ -174,6 +177,7 @@ export async function POST(request: Request) {
           outsideRadiusShippingFee !== ""
             ? Number(outsideRadiusShippingFee)
             : null,
+        distanceDeliverySlabs: JSON.stringify(parseDistanceSlabs(distanceDeliverySlabs)),
         giftWrapFee: Number(giftWrapFee) || 25,
         allowGiftWrap: Boolean(allowGiftWrap),
         giftWrapOptions: giftWrapOptions ? JSON.stringify(giftWrapOptions) : null,

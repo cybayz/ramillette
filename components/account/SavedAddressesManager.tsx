@@ -14,6 +14,7 @@ import {
   Edit2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { GoogleMapLocationPicker } from "@/components/maps/GoogleMapLocationPicker";
 
 export interface AddressItem {
   id: string;
@@ -25,6 +26,8 @@ export interface AddressItem {
   area?: string | null;
   country: string;
   postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   isDefault: boolean;
 }
 
@@ -126,7 +129,24 @@ export function SavedAddressesManager({
   const [area, setArea] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
   const [isDefault, setIsDefault] = useState(addresses.length === 0);
+  const [distanceEnabledCountries, setDistanceEnabledCountries] = useState<string[]>(["QA"]);
+
+  React.useEffect(() => {
+    fetch("/api/countries", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.countries)) {
+          const codes = data.countries
+            .filter((c: any) => c.distanceDeliveryEnabled)
+            .map((c: any) => String(c.code).toUpperCase());
+          setDistanceEnabledCountries(codes);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
@@ -155,6 +175,8 @@ export function SavedAddressesManager({
     setArea("");
     setAddressLine1("");
     setAddressLine2("");
+    setLatitude(null);
+    setLongitude(null);
     setIsDefault(addresses.length === 0);
     setErrorMessage("");
     setSuccessMessage("");
@@ -170,6 +192,8 @@ export function SavedAddressesManager({
     setArea(addr.area || "");
     setAddressLine1(addr.addressLine1);
     setAddressLine2(addr.addressLine2 || "");
+    setLatitude(typeof addr.latitude === "number" ? addr.latitude : null);
+    setLongitude(typeof addr.longitude === "number" ? addr.longitude : null);
     setIsDefault(addr.isDefault);
     setErrorMessage("");
     setSuccessMessage("");
@@ -186,6 +210,17 @@ export function SavedAddressesManager({
     e.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+
+    const requiresPin = distanceEnabledCountries.includes(activeCountryOption.code);
+    if (requiresPin && (latitude === null || longitude === null)) {
+      setErrorMessage(
+        isAr
+          ? "يرجى تحديد الموقع على الخريطة (أو استخدام موقعك الحالي) قبل حفظ العنوان."
+          : "Please pin your delivery location on the map (or tap 'Use My Current Location') before saving this address."
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -197,6 +232,8 @@ export function SavedAddressesManager({
         area: area.trim() || undefined,
         addressLine1: addressLine1.trim(),
         addressLine2: addressLine2.trim() || undefined,
+        latitude,
+        longitude,
         isDefault,
       };
 
@@ -493,6 +530,36 @@ export function SavedAddressesManager({
             </div>
 
             <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                {isAr ? "الموقع الدقيق على الخريطة *" : "Map Location Pin *"}
+              </label>
+              <GoogleMapLocationPicker
+                countryBias={activeCountryOption.code}
+                latitude={latitude}
+                longitude={longitude}
+                defaultCenter={
+                  activeCountryOption.code === "AE"
+                    ? { lat: 25.2048, lng: 55.2708 }
+                    : activeCountryOption.code === "BH"
+                    ? { lat: 26.2285, lng: 50.586 }
+                    : { lat: 25.1715, lng: 51.6034 }
+                }
+                heightClass="h-44"
+                isAr={isAr}
+                onChange={(loc) => {
+                  setLatitude(loc.latitude);
+                  setLongitude(loc.longitude);
+                  if (!addressLine1.trim() && loc.formattedAddress) {
+                    setAddressLine1(loc.formattedAddress);
+                  }
+                  if (!area.trim() && loc.areaHint) {
+                    setArea(loc.areaHint);
+                  }
+                }}
+              />
+            </div>
+
+            <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-700 mb-1">
                 {isAr ? "الشارع ورقم المبنى / الفيلا *" : "Street & Building / Villa Number *"}
               </label>
@@ -601,6 +668,15 @@ export function SavedAddressesManager({
                       <span className="bg-[#faedcd] text-[#b6713e] text-[10px] font-bold px-1.5 py-0.5 rounded border border-[#ecdec1] inline-flex items-center gap-1">
                         <Star size={10} className="fill-[#b6713e]" />
                         <span>{isAr ? "افتراضي" : "Default"}</span>
+                      </span>
+                    )}
+                    {typeof addr.latitude === "number" && typeof addr.longitude === "number" ? (
+                      <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-emerald-200">
+                        {isAr ? "✓ خريطة" : "✓ GPS Pinned"}
+                      </span>
+                    ) : (
+                      <span className="bg-amber-50 text-amber-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-amber-200">
+                        {isAr ? "بدون خريطة" : "Needs Map Pin"}
                       </span>
                     )}
                   </div>

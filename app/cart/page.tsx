@@ -113,7 +113,7 @@ export default function CartPage() {
       ? rawOutsideFee
       : (config?.standardShippingFee ?? 0);
   const shipping =
-    effectiveShippingFee <= 0 || subtotal >= shippingThreshold || subtotal === 0
+    distanceEnabled || effectiveShippingFee <= 0 || subtotal >= shippingThreshold || subtotal === 0
       ? 0
       : effectiveShippingFee;
   const finalTotal = Math.max(0, subtotal - discount + shipping);
@@ -340,18 +340,15 @@ export default function CartPage() {
                 <div className="flex justify-between text-neutral-600 gap-2">
                   <span>{isAr ? `الشحن السريع (${config?.name || "Qatar"})` : `${config?.name || "Qatar"} Express Delivery`}</span>
                   <span className="font-semibold text-[#1c1c1c] text-right">
-                    {shipping === 0 ? (
+                    {distanceEnabled && subtotal < shippingThreshold ? (
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        {isAr
+                          ? `مجاناً حتى ${config?.freeDeliveryRadiusKm ?? 50} كم (يُحسب عند الدفع)`
+                          : `Free ≤ ${config?.freeDeliveryRadiusKm ?? 50} km (Calculated at checkout)`}
+                      </span>
+                    ) : shipping === 0 ? (
                       <span className="text-[#0d9d00] font-bold uppercase">
                         {isAr ? "مجاناً" : "FREE"}
-                      </span>
-                    ) : distanceEnabled ? (
-                      <span>
-                        {formatPrice(shipping, country)}{" "}
-                        <span className="text-[10px] font-normal text-emerald-700">
-                          ({isAr
-                            ? `مجاناً < ${config?.freeDeliveryRadiusKm ?? 10} كم`
-                            : `Free < ${config?.freeDeliveryRadiusKm ?? 10} km`})
-                        </span>
                       </span>
                     ) : (
                       formatPrice(shipping, country)

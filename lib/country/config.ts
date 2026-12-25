@@ -1,3 +1,5 @@
+import type { DistanceDeliverySlab } from "@/lib/shipping/distanceDelivery";
+
 export type CountryCode = "QA" | "AE" | "BH";
 
 export interface GiftWrapOption {
@@ -29,6 +31,7 @@ export interface CountryConfig {
   freeDeliveryRadiusKm?: number;
   outsideRadiusFreeThreshold?: number;
   outsideRadiusShippingFee?: number | null;
+  distanceDeliverySlabs?: DistanceDeliverySlab[];
   giftWrapFee: number;
   allowGiftWrap: boolean;
   giftWrapOptions?: GiftWrapOption[];

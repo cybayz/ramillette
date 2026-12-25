@@ -132,14 +132,15 @@ export default function CheckoutPage() {
   const [customerLat, setCustomerLat] = useState<number | null>(null);
   const [customerLng, setCustomerLng] = useState<number | null>(null);
   const [distanceCalc, setDistanceCalc] = useState<{
+    distanceDeliveryEnabled: boolean;
     distanceKm: number | null;
     nearestStoreName: string | null;
     shippingFee: number;
     isFree: boolean;
     rule: string;
+    matchedSlab?: { minKm: number; maxKm: number | null; fee: number } | null;
     missingForFreeDelivery: number;
     distanceSource: string | null;
-    durationMinutes: number | null;
     distanceError: string | null;
   } | null>(null);
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
@@ -397,14 +398,15 @@ export default function CheckoutPage() {
         const data = await res.json();
         if (!cancelled && data.success) {
           setDistanceCalc({
+            distanceDeliveryEnabled: Boolean(data.distanceDeliveryEnabled),
             distanceKm: data.distanceKm ?? null,
             nearestStoreName: data.nearestStoreName ?? null,
             shippingFee: Number(data.shippingFee ?? 0),
             isFree: Boolean(data.isFree),
             rule: String(data.rule || ""),
+            matchedSlab: data.matchedSlab ?? null,
             missingForFreeDelivery: Number(data.missingForFreeDelivery ?? 0),
             distanceSource: data.distanceSource ?? null,
-            durationMinutes: data.durationMinutes ?? null,
             distanceError: data.distanceError ?? null,
           });
         }
@@ -428,9 +430,21 @@ export default function CheckoutPage() {
     countryConfig: config,
   });
 
+  const distanceDeliveryActive = Boolean(
+    distanceCalc ? distanceCalc.distanceDeliveryEnabled : config.distanceDeliveryEnabled
+  );
+  const awaitingMapPin = Boolean(
+    orderType === "DELIVERY" &&
+      distanceDeliveryActive &&
+      (customerLat === null || customerLng === null) &&
+      distanceCalc?.distanceError !== "No active stores in this country have GPS coordinates configured."
+  );
+
   const shipping =
     orderType === "PICKUP"
       ? 0.0
+      : awaitingMapPin
+      ? (distanceCalc?.isFree ? 0.0 : 0.0)
       : distanceCalc
       ? distanceCalc.shippingFee
       : localFallbackShipping.shippingFee;
@@ -574,13 +588,13 @@ export default function CheckoutPage() {
         errors.area = isAr ? "يرجى اختيار المدينة / المنطقة" : "Please select your city / zone";
       }
       if (
-        config.distanceDeliveryEnabled &&
+        distanceDeliveryActive &&
         (customerLat === null || customerLng === null) &&
         distanceCalc?.distanceError !== "No active stores in this country have GPS coordinates configured."
       ) {
         errors.locationPin = isAr
-          ? "يرجى تحديد موقع التوصيل على الخريطة لحساب المسافة ورسوم التوصيل"
-          : "Please pin your delivery location on the map to calculate distance & delivery fee";
+          ? "تحديد موقع التوصيل على الخريطة إلزامي لحساب المسافة ورسوم التوصيل"
+          : "Please pin your delivery location on the map (or tap 'Use My Current Location') — required to calculate free delivery distance.";
       }
     }
 
@@ -686,6 +700,7 @@ export default function CheckoutPage() {
         addressLine2: orderType === "DELIVERY" ? (addressLine2.trim() || selectedSaved?.addressLine2?.trim() || undefined) : undefined,
         area: orderType === "DELIVERY" ? effectiveArea : (selectedStore?.regionName || config.defaultCity),
         city: orderType === "DELIVERY" ? (effectiveArea || config.defaultCity) : (selectedStore?.regionName || config.defaultCity),
+        selectedAddressId: orderType === "DELIVERY" ? selectedAddressId : undefined,
         customerLat: orderType === "DELIVERY" ? customerLat : null,
         customerLng: orderType === "DELIVERY" ? customerLng : null,
         country: config.name,
@@ -910,10 +925,14 @@ export default function CheckoutPage() {
                         <span className="text-[10px] font-semibold text-neutral-500">
                           {isCalculatingShipping ? (
                             <span className="text-neutral-400">...</span>
+                          ) : awaitingMapPin ? (
+                            <span className="text-amber-700 font-bold">
+                              {isAr
+                                ? `مجاناً ≤ ${config.freeDeliveryRadiusKm ?? 10} كم`
+                                : `Free ≤ ${config.freeDeliveryRadiusKm ?? 10} km`}
+                            </span>
                           ) : shipping === 0 ? (
                             <span className="text-[#0d9d00] font-bold">{isAr ? "مجاناً" : "FREE"}</span>
-                          ) : config.distanceDeliveryEnabled && customerLat === null ? (
-                            <span>{isAr ? "حسب المسافة" : `From ${formatPrice(0, country)}`}</span>
                           ) : (
                             formatPrice(shipping, country)
                           )}
@@ -1024,11 +1043,23 @@ export default function CheckoutPage() {
                                       {addr.name}
                                     </span>
                                   </div>
-                                  {addr.isDefault && (
-                                    <span className="bg-[#faedcd] text-[#b6713e] text-[9px] font-bold px-1.5 py-0.5 rounded border border-[#ecdec1] shrink-0">
-                                      {isAr ? "افتراضي" : "Default"}
-                                    </span>
-                                  )}
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {distanceDeliveryActive &&
+                                      (typeof addr.latitude === "number" && typeof addr.longitude === "number" ? (
+                                        <span className="bg-emerald-50 text-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded border border-emerald-200">
+                                          {isAr ? "✓ خريطة" : "✓ GPS"}
+                                        </span>
+                                      ) : (
+                                        <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded border border-amber-200">
+                                          {isAr ? "بحاجة لتحديد الخريطة" : "Needs Map Pin"}
+                                        </span>
+                                      ))}
+                                    {addr.isDefault && (
+                                      <span className="bg-[#faedcd] text-[#b6713e] text-[9px] font-bold px-1.5 py-0.5 rounded border border-[#ecdec1]">
+                                        {isAr ? "افتراضي" : "Default"}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
 
                                 <p className="text-[11px] text-neutral-600 line-clamp-2 pl-5 rtl:pl-0 rtl:pr-5">
@@ -1093,7 +1124,26 @@ export default function CheckoutPage() {
                         </div>
                       )}
 
-                      <div id="locationPin" className={fieldErrors.locationPin ? "ring-2 ring-red-500 rounded-[8px]" : ""}>
+                      <div
+                        id="locationPin"
+                        className={`rounded-[8px] ${
+                          fieldErrors.locationPin
+                            ? "ring-2 ring-red-500"
+                            : awaitingMapPin
+                            ? "ring-1 ring-amber-400"
+                            : ""
+                        }`}
+                      >
+                        {awaitingMapPin && (
+                          <div className="mb-2 p-2.5 rounded-[6px] bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2 font-semibold">
+                            <MapPin size={15} className="text-amber-600 shrink-0" />
+                            <span>
+                              {isAr
+                                ? `مطلوب تحديد الموقع على الخريطة * — حدد موقعك للحصول على توصيل مجاني حتى ${config.freeDeliveryRadiusKm ?? 50} كم.`
+                                : `Map Pin Required * — Tap "Use My Current Location" or drop a pin on the map (Free delivery up to ${config.freeDeliveryRadiusKm ?? 50} km!).`}
+                            </span>
+                          </div>
+                        )}
                         <GoogleMapLocationPicker
                           countryBias={country}
                           latitude={customerLat}
@@ -1129,7 +1179,7 @@ export default function CheckoutPage() {
                           </p>
                         )}
 
-                        {config.distanceDeliveryEnabled && distanceCalc && distanceCalc.distanceKm !== null && (
+                        {distanceDeliveryActive && distanceCalc && distanceCalc.distanceKm !== null && (
                           <div
                             className={`mt-2.5 p-3 rounded-[6px] border text-xs flex items-start justify-between gap-3 ${
                               distanceCalc.isFree
@@ -1143,20 +1193,19 @@ export default function CheckoutPage() {
                                 {distanceCalc.nearestStoreName
                                   ? (isAr ? `من فرع ${distanceCalc.nearestStoreName}` : `from ${distanceCalc.nearestStoreName}`)
                                   : (isAr ? "من المتجر" : "from our store")}
-                                {distanceCalc.durationMinutes ? ` (~${distanceCalc.durationMinutes} min)` : ""}
                               </p>
                               <p className="text-[11px] opacity-90">
                                 {distanceCalc.rule === "DISTANCE_WITHIN_RADIUS"
                                   ? (isAr
-                                      ? `ضمن نطاق التوصيل المجاني (${config.freeDeliveryRadiusKm ?? 10} كم) — توصيل مجاني!`
-                                      : `Within ${config.freeDeliveryRadiusKm ?? 10} km radius — Free Delivery applied!`)
+                                      ? `ضمن نطاق التوصيل المجاني (حتى ${config.freeDeliveryRadiusKm ?? 10} كم) — توصيل مجاني!`
+                                      : `Within ${config.freeDeliveryRadiusKm ?? 10} km free delivery radius — Free Delivery applied!`)
                                   : distanceCalc.rule === "DISTANCE_OUTSIDE_FREE_THRESHOLD"
                                   ? (isAr
                                       ? `خارج نطاق ${config.freeDeliveryRadiusKm ?? 10} كم، لكن طلبك تجاوز ${formatPrice(config.outsideRadiusFreeThreshold ?? 200, country)} — توصيل مجاني!`
                                       : `Outside ${config.freeDeliveryRadiusKm ?? 10} km radius, and your order meets ${formatPrice(config.outsideRadiusFreeThreshold ?? 200, country)} — Free Delivery!`)
                                   : (isAr
-                                      ? `خارج نطاق التوصيل المجاني (${config.freeDeliveryRadiusKm ?? 10} كم). أضف ${formatPrice(distanceCalc.missingForFreeDelivery, country)} للحصول على توصيل مجاني.`
-                                      : `Outside ${config.freeDeliveryRadiusKm ?? 10} km free zone. Add ${formatPrice(distanceCalc.missingForFreeDelivery, country)} more for Free Delivery.`)}
+                                      ? `خارج نطاق ${config.freeDeliveryRadiusKm ?? 10} كم${distanceCalc.matchedSlab ? ` (${distanceCalc.matchedSlab.minKm}${distanceCalc.matchedSlab.maxKm !== null ? `–${distanceCalc.matchedSlab.maxKm}` : "+"} كم)` : ""}. أضف ${formatPrice(distanceCalc.missingForFreeDelivery, country)} للحصول على توصيل مجاني.`
+                                      : `Outside ${config.freeDeliveryRadiusKm ?? 10} km free zone${distanceCalc.matchedSlab ? ` (${distanceCalc.matchedSlab.minKm}${distanceCalc.matchedSlab.maxKm !== null ? `–${distanceCalc.matchedSlab.maxKm}` : "+"} km slab)` : ""}. Add ${formatPrice(distanceCalc.missingForFreeDelivery, country)} more for Free Delivery.`)}
                               </p>
                             </div>
                             <span className="font-mono font-extrabold shrink-0">
@@ -1962,7 +2011,7 @@ export default function CheckoutPage() {
                       ? (isAr ? "استلام من البوتيك" : "Boutique Pickup")
                       : `${config.name} Delivery`}
                     {orderType === "DELIVERY" &&
-                      config.distanceDeliveryEnabled &&
+                      distanceDeliveryActive &&
                       distanceCalc?.distanceKm !== null &&
                       distanceCalc?.distanceKm !== undefined && (
                         <span className="text-[10px] text-neutral-400 ml-1">
@@ -1973,6 +2022,10 @@ export default function CheckoutPage() {
                   <span className="font-semibold text-[#1c1c1c]">
                     {isCalculatingShipping ? (
                       <span className="text-neutral-400">...</span>
+                    ) : awaitingMapPin ? (
+                      <span className="text-amber-700 font-bold">
+                        {isAr ? "حدد الموقع على الخريطة" : "Pin map to calculate"}
+                      </span>
                     ) : shipping === 0 ? (
                       <span className="text-[#0d9d00] font-bold">{isAr ? "مجاناً" : "FREE"}</span>
                     ) : (

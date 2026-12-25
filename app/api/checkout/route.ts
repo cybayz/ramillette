@@ -45,6 +45,7 @@ export async function POST(request: Request) {
       addressLine2,
       area,
       city,
+      selectedAddressId,
       customerLat,
       customerLng,
       country = "Qatar",
@@ -355,6 +356,7 @@ export async function POST(request: Request) {
         freeDeliveryRadiusKm,
         outsideRadiusFreeThreshold,
         outsideRadiusShippingFee,
+        distanceDeliverySlabs: dbCountry?.distanceDeliverySlabs ?? null,
       },
     });
     const shippingFee = shippingCalc.shippingFee;
@@ -714,6 +716,17 @@ export async function POST(request: Request) {
                 longitude: parsedLng,
                 isDefault: true,
               },
+            });
+          } else if (
+            selectedAddressId &&
+            selectedAddressId !== "new" &&
+            parsedLat !== null &&
+            parsedLng !== null
+          ) {
+            // Persist GPS pin back onto the selected saved address so future checkouts keep it
+            await tx.address.updateMany({
+              where: { id: String(selectedAddressId), userId: session.userId },
+              data: { latitude: parsedLat, longitude: parsedLng },
             });
           }
         }

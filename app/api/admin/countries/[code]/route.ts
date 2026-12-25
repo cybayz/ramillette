@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSession, isAdminRole } from "@/lib/auth/session";
+import { parseDistanceSlabs } from "@/lib/shipping/distanceDelivery";
 
 interface Props {
   params: Promise<{ code: string }>;
@@ -38,6 +39,11 @@ export async function PATCH(request: Request, { params }: Props) {
         body.outsideRadiusShippingFee === null || body.outsideRadiusShippingFee === ""
           ? null
           : Number(body.outsideRadiusShippingFee);
+    }
+    if (body.distanceDeliverySlabs !== undefined) {
+      dataToUpdate.distanceDeliverySlabs = JSON.stringify(
+        parseDistanceSlabs(body.distanceDeliverySlabs)
+      );
     }
     if (body.giftWrapFee !== undefined) dataToUpdate.giftWrapFee = Number(body.giftWrapFee);
     if (body.allowGiftWrap !== undefined) dataToUpdate.allowGiftWrap = Boolean(body.allowGiftWrap);

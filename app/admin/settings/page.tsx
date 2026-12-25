@@ -2,6 +2,7 @@ import React from "react";
 import prisma from "@/lib/db/prisma";
 import { StoreSettingsView } from "@/components/admin/StoreSettingsView";
 import { AdminCountry } from "@/components/admin/CountryManager";
+import { parseDistanceSlabs } from "@/lib/shipping/distanceDelivery";
 
 export const revalidate = 0;
 
@@ -41,6 +42,7 @@ export default async function AdminSettingsPage() {
       c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
         ? Number(c.outsideRadiusShippingFee)
         : null,
+    distanceDeliverySlabs: parseDistanceSlabs(c.distanceDeliverySlabs),
     taxRate: Number(c.taxRate),
     taxName: c.taxName,
     taxIncludedInPrice: c.taxIncludedInPrice,

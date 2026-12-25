@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { COUNTRIES as fallbackCountries, resolvePaymentMethods } from "@/lib/country/config";
+import { parseDistanceSlabs } from "@/lib/shipping/distanceDelivery";
 
 export const revalidate = 0; // Always return latest regional shipping & tax settings
 
@@ -32,6 +33,7 @@ export async function GET() {
           c.outsideRadiusShippingFee !== null && c.outsideRadiusShippingFee !== undefined
             ? Number(c.outsideRadiusShippingFee)
             : null,
+        distanceDeliverySlabs: parseDistanceSlabs(c.distanceDeliverySlabs),
         giftWrapFee: Number(c.giftWrapFee ?? 25),
         allowGiftWrap: c.allowGiftWrap ?? true,
         giftWrapOptions: c.giftWrapOptions

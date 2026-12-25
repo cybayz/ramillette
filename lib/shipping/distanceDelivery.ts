@@ -9,6 +9,12 @@ export type ShippingRuleCode =
   | "DISTANCE_OUTSIDE_FREE_THRESHOLD"
   | "DISTANCE_OUTSIDE_FEE";
 
+export interface DistanceDeliverySlab {
+  minKm: number;
+  maxKm: number | null; // null = "and above" (e.g. Above 70 km)
+  fee: number;
+}
+
 export interface CountryShippingSettings {
   standardShippingFee: number;
   freeShippingThreshold: number;
@@ -16,6 +22,7 @@ export interface CountryShippingSettings {
   freeDeliveryRadiusKm?: number;
   outsideRadiusFreeThreshold?: number;
   outsideRadiusShippingFee?: number | null;
+  distanceDeliverySlabs?: DistanceDeliverySlab[] | string | null;
 }
 
 export interface CalculatedShippingResult {
@@ -27,6 +34,8 @@ export interface CalculatedShippingResult {
   freeDeliveryRadiusKm: number;
   outsideRadiusFreeThreshold: number;
   outsideRadiusShippingFee: number;
+  distanceDeliverySlabs: DistanceDeliverySlab[];
+  matchedSlab: DistanceDeliverySlab | null;
   missingForFreeDelivery: number;
   qualifiesForFreeWithinRadius: boolean;
   qualifiesForFreeAboveThreshold: boolean;
@@ -343,6 +352,96 @@ export async function resolveNearestStoreDistance(params: {
 }
 
 /**
+ * Safely parses & sorts distance delivery slabs from JSON string or array.
+ */
+export function parseDistanceSlabs(raw: unknown): DistanceDeliverySlab[] {
+  let list: any[] = [];
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      return [];
+    }
+  } else if (Array.isArray(raw)) {
+    list = raw;
+  }
+
+  return list
+    .map((item) => {
+      const minKm = Number(item?.minKm);
+      const hasMax =
+        item?.maxKm !== null && item?.maxKm !== undefined && item?.maxKm !== "";
+      const maxKm = hasMax ? Number(item.maxKm) : null;
+      const fee = Number(item?.fee);
+      if (
+        !Number.isFinite(minKm) ||
+        minKm < 0 ||
+        !Number.isFinite(fee) ||
+        fee < 0 ||
+        (maxKm !== null && (!Number.isFinite(maxKm) || maxKm <= minKm))
+      ) {
+        return null;
+      }
+      return {
+        minKm: Math.round(minKm * 100) / 100,
+        maxKm: maxKm !== null ? Math.round(maxKm * 100) / 100 : null,
+        fee: Math.round(fee * 1000) / 1000,
+      };
+    })
+    .filter((s): s is DistanceDeliverySlab => s !== null)
+    .sort((a, b) => {
+      if (a.minKm !== b.minKm) return a.minKm - b.minKm;
+      return (a.maxKm ?? Infinity) - (b.maxKm ?? Infinity);
+    });
+}
+
+/**
+ * Matches a distance (km) against configured delivery slabs (sorted ascending).
+ */
+export function resolveDistanceSlabFee(
+  distanceKm: number,
+  slabs: DistanceDeliverySlab[],
+  radiusKm: number,
+  fallbackFee: number
+): { fee: number; matchedSlab: DistanceDeliverySlab | null } {
+  if (!slabs || slabs.length === 0) {
+    return { fee: fallbackFee, matchedSlab: null };
+  }
+
+  // Exact match against continuous bounds:
+  // - If minKm equals radiusKm (e.g. radius=50, slab=50..55), 50.0 is free and >50 matches slab.
+  // - If minKm > radiusKm (e.g. 55..60 or 51..55), distance >= minKm (or fractional gap <= 1 km) matches.
+  for (let i = 0; i < slabs.length; i++) {
+    const slab = slabs[i];
+    const meetsMin =
+      slab.minKm <= radiusKm ? distanceKm > slab.minKm : distanceKm >= slab.minKm;
+    const meetsMax = slab.maxKm === null || distanceKm <= slab.maxKm;
+    if (meetsMin && meetsMax) {
+      return { fee: slab.fee, matchedSlab: slab };
+    }
+  }
+
+  // Handle decimal gaps (e.g. 50.4 km when user entered integer slabs 51-55, 56-60)
+  for (let i = 0; i < slabs.length; i++) {
+    const slab = slabs[i];
+    const prevMax = i === 0 ? radiusKm : slabs[i - 1].maxKm;
+    if (
+      prevMax !== null &&
+      slab.minKm - prevMax <= 1.05 &&
+      distanceKm > prevMax &&
+      (slab.maxKm === null || distanceKm <= slab.maxKm)
+    ) {
+      return { fee: slab.fee, matchedSlab: slab };
+    }
+  }
+
+  return { fee: fallbackFee, matchedSlab: null };
+}
+
+/**
  * Computes delivery shipping fee & rule breakdown consistently across Cart, Checkout, and Server API.
  */
 export function calculateDeliveryShipping(params: {
@@ -366,6 +465,7 @@ export function calculateDeliveryShipping(params: {
     rawOutsideFee !== undefined && rawOutsideFee !== null && Number(rawOutsideFee) > 0
       ? Number(rawOutsideFee)
       : standardFee;
+  const slabs = parseDistanceSlabs(countryConfig.distanceDeliverySlabs);
 
   if (isPickup) {
     return {
@@ -377,6 +477,8 @@ export function calculateDeliveryShipping(params: {
       freeDeliveryRadiusKm: radiusKm,
       outsideRadiusFreeThreshold: outsideFreeThreshold,
       outsideRadiusShippingFee: outsideFee,
+      distanceDeliverySlabs: slabs,
+      matchedSlab: null,
       missingForFreeDelivery: 0,
       qualifiesForFreeWithinRadius: false,
       qualifiesForFreeAboveThreshold: false,
@@ -396,18 +498,20 @@ export function calculateDeliveryShipping(params: {
       freeDeliveryRadiusKm: radiusKm,
       outsideRadiusFreeThreshold: outsideFreeThreshold,
       outsideRadiusShippingFee: outsideFee,
+      distanceDeliverySlabs: slabs,
+      matchedSlab: null,
       missingForFreeDelivery: missing,
       qualifiesForFreeWithinRadius: false,
       qualifiesForFreeAboveThreshold: isFree && freeThreshold > 0 && subtotal >= freeThreshold,
     };
   }
 
-  // Distance-Based Delivery mode
+  // Distance-Based Delivery mode: Location pin not selected yet
   if (distanceKm === null || distanceKm === undefined || !Number.isFinite(distanceKm)) {
-    // Location pin not selected yet: preview against outside-radius threshold / fallback standard rule
     const effectiveThreshold = outsideFreeThreshold > 0 ? outsideFreeThreshold : freeThreshold;
     const isFreeByOrder =
-      outsideFee <= 0 || (effectiveThreshold > 0 && subtotal >= effectiveThreshold);
+      (outsideFee <= 0 && slabs.length === 0) ||
+      (effectiveThreshold > 0 && subtotal >= effectiveThreshold);
     return {
       shippingFee: isFreeByOrder ? 0 : outsideFee,
       isFree: isFreeByOrder,
@@ -417,14 +521,16 @@ export function calculateDeliveryShipping(params: {
       freeDeliveryRadiusKm: radiusKm,
       outsideRadiusFreeThreshold: outsideFreeThreshold,
       outsideRadiusShippingFee: outsideFee,
+      distanceDeliverySlabs: slabs,
+      matchedSlab: null,
       missingForFreeDelivery: isFreeByOrder ? 0 : Math.max(0, effectiveThreshold - subtotal),
       qualifiesForFreeWithinRadius: false,
       qualifiesForFreeAboveThreshold: isFreeByOrder,
     };
   }
 
-  // Inside free delivery radius (< X km): Free delivery regardless of order value
-  if (radiusKm > 0 && distanceKm < radiusKm) {
+  // 1. Inside free delivery radius (up to X km, inclusive): Free delivery regardless of order value
+  if (radiusKm > 0 && distanceKm <= radiusKm) {
     return {
       shippingFee: 0,
       isFree: true,
@@ -434,13 +540,15 @@ export function calculateDeliveryShipping(params: {
       freeDeliveryRadiusKm: radiusKm,
       outsideRadiusFreeThreshold: outsideFreeThreshold,
       outsideRadiusShippingFee: outsideFee,
+      distanceDeliverySlabs: slabs,
+      matchedSlab: null,
       missingForFreeDelivery: 0,
       qualifiesForFreeWithinRadius: true,
       qualifiesForFreeAboveThreshold: false,
     };
   }
 
-  // Outside free delivery radius (>= X km): Free ONLY if subtotal >= outsideRadiusFreeThreshold
+  // 2. Outside free delivery radius (> X km): Free ONLY if subtotal >= outsideRadiusFreeThreshold
   if (outsideFreeThreshold > 0 && subtotal >= outsideFreeThreshold) {
     return {
       shippingFee: 0,
@@ -451,24 +559,34 @@ export function calculateDeliveryShipping(params: {
       freeDeliveryRadiusKm: radiusKm,
       outsideRadiusFreeThreshold: outsideFreeThreshold,
       outsideRadiusShippingFee: outsideFee,
+      distanceDeliverySlabs: slabs,
+      matchedSlab: null,
       missingForFreeDelivery: 0,
       qualifiesForFreeWithinRadius: false,
       qualifiesForFreeAboveThreshold: true,
     };
   }
 
-  // Outside radius and below minimum order value: charge outsideRadiusShippingFee (or standardShippingFee)
+  // 3. Outside radius and below minimum order value: apply matching distance slab (or fallback outsideFee)
+  const { fee: slabFee, matchedSlab } = resolveDistanceSlabFee(
+    distanceKm,
+    slabs,
+    radiusKm,
+    outsideFee
+  );
   const missing =
     outsideFreeThreshold > 0 ? Math.max(0, outsideFreeThreshold - subtotal) : 0;
   return {
-    shippingFee: outsideFee,
-    isFree: outsideFee <= 0,
+    shippingFee: slabFee,
+    isFree: slabFee <= 0,
     rule: "DISTANCE_OUTSIDE_FEE",
     distanceDeliveryEnabled: true,
     distanceKm,
     freeDeliveryRadiusKm: radiusKm,
     outsideRadiusFreeThreshold: outsideFreeThreshold,
     outsideRadiusShippingFee: outsideFee,
+    distanceDeliverySlabs: slabs,
+    matchedSlab,
     missingForFreeDelivery: missing,
     qualifiesForFreeWithinRadius: false,
     qualifiesForFreeAboveThreshold: false,

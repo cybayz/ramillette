@@ -40,6 +40,7 @@ export async function POST(request: Request) {
         dbCountry?.outsideRadiusShippingFee !== undefined
           ? Number(dbCountry.outsideRadiusShippingFee)
           : null,
+      distanceDeliverySlabs: dbCountry?.distanceDeliverySlabs ?? null,
     };
 
     let distanceResolution: Awaited<ReturnType<typeof resolveNearestStoreDistance>> | null =
@@ -70,7 +71,6 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       ...calculated,
-      durationMinutes: distanceResolution?.durationMinutes ?? null,
       nearestStoreId: distanceResolution?.nearestStoreId ?? null,
       nearestStoreName: distanceResolution?.nearestStoreName ?? null,
       distanceSource: distanceResolution?.distanceSource ?? null,
