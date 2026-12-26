@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       area,
       city,
       selectedAddressId,
+      saveAddress = false,
       customerLat,
       customerLng,
       country = "Qatar",
@@ -710,38 +711,69 @@ export async function POST(request: Request) {
             });
           }
 
-          // Auto-save shipping address if user has no saved addresses yet
-          const existingAddressesCount = await tx.address.count({
-            where: { userId: session.userId },
-          });
+          // Save delivery address if requested (or auto-save first-ever address unless unchecked)
+          if (!isPickup && addressLine1) {
+            const existingAddressesCount = await tx.address.count({
+              where: { userId: session.userId },
+            });
 
-          if (existingAddressesCount === 0) {
-            await tx.address.create({
-              data: {
-                userId: session.userId,
-                name: customerName,
-                phone: customerPhone,
-                addressLine1,
-                addressLine2: addressLine2 || null,
-                area: area || null,
-                city: city || countryConfig.defaultCity,
-                country: targetCountryCode,
-                latitude: parsedLat,
-                longitude: parsedLng,
-                isDefault: true,
-              },
-            });
-          } else if (
-            selectedAddressId &&
-            selectedAddressId !== "new" &&
-            parsedLat !== null &&
-            parsedLng !== null
-          ) {
-            // Persist GPS pin back onto the selected saved address so future checkouts keep it
-            await tx.address.updateMany({
-              where: { id: String(selectedAddressId), userId: session.userId },
-              data: { latitude: parsedLat, longitude: parsedLng },
-            });
+            const isNewAddressFlow = !selectedAddressId || selectedAddressId === "new";
+            const shouldSaveNew =
+              isNewAddressFlow &&
+              (Boolean(saveAddress) || (existingAddressesCount === 0 && saveAddress !== false));
+
+            if (shouldSaveNew) {
+              const duplicate = await tx.address.findFirst({
+                where: {
+                  userId: session.userId,
+                  addressLine1: addressLine1.trim(),
+                  city: (city || countryConfig.defaultCity).trim(),
+                },
+              });
+
+              if (duplicate) {
+                await tx.address.update({
+                  where: { id: duplicate.id },
+                  data: {
+                    name: customerName,
+                    phone: customerPhone,
+                    addressLine2: addressLine2 || null,
+                    area: area || null,
+                    country: countryConfig.name,
+                    ...(parsedLat !== null && parsedLng !== null
+                      ? { latitude: parsedLat, longitude: parsedLng }
+                      : {}),
+                  },
+                });
+              } else {
+                await tx.address.create({
+                  data: {
+                    userId: session.userId,
+                    name: customerName,
+                    phone: customerPhone,
+                    addressLine1: addressLine1.trim(),
+                    addressLine2: addressLine2 || null,
+                    area: area || null,
+                    city: (city || countryConfig.defaultCity).trim(),
+                    country: countryConfig.name,
+                    latitude: parsedLat,
+                    longitude: parsedLng,
+                    isDefault: existingAddressesCount === 0,
+                  },
+                });
+              }
+            } else if (
+              selectedAddressId &&
+              selectedAddressId !== "new" &&
+              parsedLat !== null &&
+              parsedLng !== null
+            ) {
+              // Persist GPS pin back onto the selected saved address so future checkouts keep it
+              await tx.address.updateMany({
+                where: { id: String(selectedAddressId), userId: session.userId },
+                data: { latitude: parsedLat, longitude: parsedLng },
+              });
+            }
           }
         }
 

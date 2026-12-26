@@ -112,6 +112,7 @@ export default function CheckoutPage() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("new");
+  const [saveNewAddress, setSaveNewAddress] = useState<boolean>(false);
   const [orderType, setOrderType] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
   const [pickupStores, setPickupStores] = useState<PickupStoreInfo[]>([]);
   const [isLoadingStores, setIsLoadingStores] = useState(false);
@@ -316,6 +317,7 @@ export default function CheckoutPage() {
           setCustomerLng(typeof defAddr.longitude === "number" ? defAddr.longitude : null);
         } else {
           setSelectedAddressId("new");
+          setSaveNewAddress(true);
           setCustomerLat(null);
           setCustomerLng(null);
         }
@@ -359,6 +361,7 @@ export default function CheckoutPage() {
 
   const handleSelectNewAddress = () => {
     setSelectedAddressId("new");
+    setSaveNewAddress(false);
     setAddressLine1("");
     setAddressLine2("");
     setArea(config.defaultCity);
@@ -705,6 +708,10 @@ export default function CheckoutPage() {
         area: orderType === "DELIVERY" ? effectiveArea : (selectedStore?.regionName || config.defaultCity),
         city: orderType === "DELIVERY" ? (effectiveArea || config.defaultCity) : (selectedStore?.regionName || config.defaultCity),
         selectedAddressId: orderType === "DELIVERY" ? selectedAddressId : undefined,
+        saveAddress:
+          orderType === "DELIVERY" && (selectedAddressId === "new" || savedAddresses.length === 0)
+            ? saveNewAddress
+            : false,
         customerLat: orderType === "DELIVERY" ? customerLat : null,
         customerLng: orderType === "DELIVERY" ? customerLng : null,
         country: config.name,
@@ -1017,9 +1024,17 @@ export default function CheckoutPage() {
                     {/* Saved Addresses Selection */}
                     {savedAddresses.length > 0 && (
                       <div id="savedAddressesSection" className="space-y-3">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
-                          {isAr ? "اختر من العناوين المحفوظة" : "Select from Saved Addresses"}
-                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                            {isAr ? "اختر من العناوين المحفوظة" : "Select from Saved Addresses"}
+                          </label>
+                          <Link
+                            href={isAr ? "/ar/account" : "/account"}
+                            className="text-[11px] font-medium text-neutral-500 hover:text-[#b6713e] underline underline-offset-2 transition-colors shrink-0"
+                          >
+                            {isAr ? "تعديل أو حذف العناوين" : "Edit saved addresses"}
+                          </Link>
+                        </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {savedAddresses.map((addr, idx) => {
@@ -1299,6 +1314,26 @@ export default function CheckoutPage() {
                           className="w-full text-xs p-3 border border-[#e5e5e5] rounded-[5px] focus:outline-none focus:border-[#b6713e]"
                         />
                       </div>
+
+                      {(selectedAddressId === "new" || savedAddresses.length === 0) && (
+                        <label
+                          htmlFor="saveNewAddress"
+                          className="inline-flex items-center gap-2 pt-1 text-xs text-neutral-700 cursor-pointer select-none"
+                        >
+                          <input
+                            id="saveNewAddress"
+                            type="checkbox"
+                            checked={saveNewAddress}
+                            onChange={(e) => setSaveNewAddress(e.target.checked)}
+                            className="w-4 h-4 rounded border-neutral-300 text-[#b6713e] focus:ring-[#b6713e] cursor-pointer"
+                          />
+                          <span className="font-medium">
+                            {isAr
+                              ? "حفظ هذا العنوان للطلبات القادمة"
+                              : "Save this address for future orders"}
+                          </span>
+                        </label>
+                      )}
                     </div>
                   </div>
                 )}
